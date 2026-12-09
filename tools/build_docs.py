@@ -1,6 +1,6 @@
 """Сборка пакета документации в PDF и папки для сдачи.
 
-    python tools/build_docs.py [--out "C:\\Путь\\Dynasty_Разработка"]
+    python tools/build_docs.py [--out "C:\\Путь\\Династия_Разработка"]
 
 1. Markdown из README.md и docs/ → HTML в фирменном стиле (Onest, логотип, цвета дизайн-системы)
    → PDF через headless Chromium (Playwright). Внешних ресурсов нет.
@@ -33,7 +33,7 @@ LOGO = ROOT / "design-system" / "assets" / "logo-color-black.svg"
 PRESENTATION = ROOT / "presentation" / "Презентация_Джеруй.pdf"
 RELEASE_ZIP = ROOT / "dist" / "jeruy-release-win64.zip"
 REPO = "https://github.com/Atif-back/dynasty"
-TEAM = "Dynasty"
+TEAM = "Династия"
 
 
 def contract_housing() -> str:
@@ -153,7 +153,7 @@ def render_html(title: str, md_text: str) -> str:
     return f"""<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">
 <title>{html.escape(title)}</title><style>{css}</style></head><body>
 <div class="head"><img src="{LOGO.as_uri()}" alt="Альянс Алтын">
-<div class="meta"><b>{html.escape(title)}</b><br>Джеруй · расселение и запись на спорт<br>Команда {TEAM}</div></div>
+<div class="meta"><b>{html.escape(title)}</b><br>Джеруй · расселение и запись на спорт<br>Команда «{TEAM}»</div></div>
 {body}</body></html>"""
 
 
@@ -252,7 +252,7 @@ def main() -> int:
     (kit / "SHA256.txt").write_text(f"{zip_hash}  {RELEASE_ZIP.name}\n", encoding="utf-8")
 
     (out / "Ссылка_на_код.txt").write_text(
-        f"Команда {TEAM} · Расселение и запись на спорт · рудник Джеруй\n\n"
+        f"Команда «{TEAM}» · Расселение и запись на спорт · рудник Джеруй\n\n"
         f"Код:                {REPO}\n"
         "Код без GitHub:     Исходный_код\\dynasty-src.zip в этой папке\n"
         f"Комплект для Windows: {REPO}/releases/latest  (файл {RELEASE_ZIP.name})\n"
