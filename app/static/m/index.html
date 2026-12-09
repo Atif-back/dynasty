@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FCB018">
+  <title>Джеруй — спорт</title>
+  <link rel="icon" href="/ds/assets/favicon-color.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/ds/colors_and_type.css">
+  <link rel="stylesheet" href="/m/m.css">
+</head>
+<body>
+  <header class="m-header">
+    <a class="m-logo" href="/m/" aria-label="Альянс Алтын"><img src="/ds/assets/logo-color-black.svg" alt="Альянс Алтын"></a>
+    <div class="m-user">
+      <span class="m-user-name" id="userName"></span>
+      <button class="m-link" id="logoutBtn" type="button">Выйти</button>
+    </div>
+  </header>
+
+  <nav class="m-tabs" id="tabs" hidden></nav>
+
+  <main class="m-main" id="view" aria-live="polite">
+    <p class="m-muted">Загрузка…</p>
+  </main>
+
+  <div class="m-toast" id="toast" role="status" hidden></div>
+
+  <script src="/m/app.js"></script>
+</body>
+</html>

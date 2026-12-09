@@ -1,0 +1,73 @@
+﻿<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход — Джеруй: расселение и спорт</title>
+  <link rel="icon" href="/ds/assets/favicon-color.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/ds/colors_and_type.css">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/ui.css">
+</head>
+<body>
+  <div class="login-page">
+    <header class="login-hero">
+      <div class="login-hero__inner">
+        <img src="/ds/assets/logo-mono-black.svg" alt="Альянс Алтын">
+        <div>
+          <div class="login-hero__kicker">Рудник Джеруй · вахтовые лагеря</div>
+          <h1>Расселение и запись на спорт</h1>
+        </div>
+      </div>
+    </header>
+
+    <main class="login-body">
+      <section class="login-card" aria-labelledby="login-title">
+        <div class="stack-sm">
+          <div class="label-accent">Вход</div>
+          <h2 class="section-title" id="login-title">Выберите роль</h2>
+        </div>
+
+        <div id="session-note" hidden></div>
+
+        <div class="roles" role="radiogroup" aria-label="Роль">
+          <button class="role" type="button" role="radio" aria-checked="true" data-role="commandant">
+            <span class="role__title">Комендант</span>
+            <span class="role__desc">Загрузка кадровых списков, подбор коек, свободные места</span>
+          </button>
+          <button class="role" type="button" role="radio" aria-checked="false" data-role="worker">
+            <span class="role__title">Вахтовик</span>
+            <span class="role__desc">Моя койка, расписание и запись на спорт</span>
+          </button>
+          <button class="role" type="button" role="radio" aria-checked="false" data-role="instructor">
+            <span class="role__title">Инструктор</span>
+            <span class="role__desc">Мои занятия и отметка посещения</span>
+          </button>
+        </div>
+
+        <form class="login-form" id="login-form" novalidate>
+          <div class="field" data-for="worker" hidden>
+            <label for="ext-id">Табельный номер</label>
+            <input class="input input-lg" id="ext-id" name="ext_id" type="text" inputmode="numeric" autocomplete="username" placeholder="Например, 1003">
+          </div>
+          <div class="field" data-for="instructor" hidden>
+            <label for="instructor">Инструктор</label>
+            <select class="select input-lg" id="instructor" name="instructor">
+              <option value="">Загрузка списка…</option>
+            </select>
+            <input class="input input-lg" id="instructor-text" type="text" placeholder="Фамилия Имя" hidden>
+            <div class="hint" id="instructor-hint" hidden></div>
+          </div>
+          <div class="field-error" id="login-error" role="alert" hidden></div>
+          <div class="row">
+            <button class="btn btn-primary btn-lg" type="submit" id="login-submit">Войти</button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <footer class="login-foot">Локальный сервис лагеря. Работает без подключения к интернету.</footer>
+  </div>
+  <script type="module" src="/js/login.js"></script>
+</body>
+</html>

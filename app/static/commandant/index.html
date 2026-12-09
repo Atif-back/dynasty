@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Комендант — Джеруй: расселение</title>
+  <link rel="icon" href="/ds/assets/favicon-color.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/ds/colors_and_type.css">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/ui.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__inner">
+      <a class="brand" href="#/import" aria-label="На главный экран">
+        <img src="/ds/assets/logo-color-black.svg" alt="Альянс Алтын">
+        <span class="brand__name">Джеруй<small>Расселение</small></span>
+      </a>
+      <nav class="app-nav" id="nav" aria-label="Разделы"></nav>
+      <div class="app-user">
+        <div>
+          <span class="app-user__name" id="user-name">Комендант</span>
+          <span class="app-user__role">Комендант</span>
+        </div>
+        <button class="btn btn-secondary btn-sm" type="button" id="logout">Выйти</button>
+      </div>
+    </div>
+  </header>
+  <main class="app-main" id="view" tabindex="-1">
+    <div class="loading" role="status"><span class="spinner"></span>Загрузка…</div>
+  </main>
+  <noscript>Для работы интерфейса включите JavaScript.</noscript>
+  <script type="module" src="/commandant/app.js"></script>
+</body>
+</html>

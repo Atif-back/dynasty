@@ -1,0 +1,26 @@
+/* Локальный шрифт Onest (вариативный, 100–900). Без обращений к сети (P01).
+   /ds/colors_and_type.css содержит @import Google Fonts, но он стоит после @font-face
+   и по правилам CSS игнорируется браузером; семейства Lato/Inter/Raleway не загружаются.
+   Ниже переопределены переменные шрифтов так, чтобы везде использовался только Onest. */
+@font-face {
+  font-family: 'Onest';
+  src: url('/ds/fonts/Onest-VariableFont_wght.ttf') format('truetype-variations'),
+       url('/ds/fonts/Onest-VariableFont_wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-sans:    'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Onest', system-ui, sans-serif;
+  --font-ui:      'Onest', system-ui, sans-serif;
+  /* Lato в комплекте нет: крупные цифры — Onest с табличными цифрами */
+  --font-number:  'Onest', system-ui, sans-serif;
+  --font-accent:  'Onest', system-ui, sans-serif;
+}
+
+.aa-number, .aa-number-2, .aa-number-3, .num {
+  font-family: var(--font-number);
+  font-variant-numeric: tabular-nums;
+}
