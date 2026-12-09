@@ -137,7 +137,22 @@ tr { break-inside: avoid; }
 """
 
 
+def fix_lists(md_text: str) -> str:
+    """Python-Markdown не видит список сразу после абзаца — вставляем пустую строку перед ним."""
+    out, fenced = [], False
+    is_item = lambda s: re.match(r"\s*(\d+\.|[-*]) ", s) is not None
+    for line in md_text.splitlines():
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        if (not fenced and is_item(line) and out and out[-1].strip()
+                and not is_item(out[-1]) and not out[-1].startswith(("|", "#", " "))):
+            out.append("")
+        out.append(line)
+    return "\n".join(out)
+
+
 def render_html(title: str, md_text: str) -> str:
+    md_text = fix_lists(md_text)
     body = markdown.markdown(md_text, extensions=["tables", "fenced_code", "sane_lists"])
     css = (CSS.replace("{regular}", (FONTS / "Onest-Regular.ttf").as_uri())
               .replace("{medium}", (FONTS / "Onest-Medium.ttf").as_uri()))
