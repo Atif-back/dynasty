@@ -223,9 +223,7 @@
         "<dt>Комната</dt><dd>" + esc(b.room_code) + "</dd>" +
         "<dt>Период</dt><dd>" + esc(ru(b.date_from)) + " – " + esc(ru(b.date_to)) + "</dd></dl></div>");
     }).catch(function (e) {
-      if (e.status === 404 && e.detail === "Not Found") {
-        done('<div class="m-empty"><p class="m-muted">Сведения о проживании пока недоступны</p></div>');
-      } else if (e.status === 404) {
+      if (e.status === 404) {
         done('<div class="m-empty"><p class="m-muted">На эту дату койка не назначена</p></div>');
       } else {
         done('<div class="m-empty"><p class="m-error">' + esc(e.detail) + "</p></div>");

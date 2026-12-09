@@ -9,9 +9,8 @@ export const SECTIONS = [
   { id: 'shortages', title: 'Не хватило мест', load: () => import('./shortages.js') },
   { id: 'people', title: 'Сотрудники', load: () => import('./people.js') },
   { id: 'log', title: 'Журнал', load: () => import('./log.js') },
-  // Вторая очередь: модули-заглушки заменяются полноценными разделами
-  { id: 'repairs', title: 'Ремонт', later: true, load: () => import('./repairs.js') },
-  { id: 'forecast', title: 'Прогноз', later: true, load: () => import('./forecast.js') },
+  { id: 'repairs', title: 'Ремонт', load: () => import('./repairs.js') },
+  { id: 'forecast', title: 'Прогноз', load: () => import('./forecast.js') },
 ];
 
 export const DEFAULT_SECTION = 'import';

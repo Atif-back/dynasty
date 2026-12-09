@@ -70,8 +70,6 @@ img { max-width: 100%; }
 }
 .app-nav a:hover { background: var(--ui-line); color: var(--ui-text); }
 .app-nav a[aria-current="page"] { background: var(--corp-black); color: var(--corp-white); }
-.app-nav a .later { font-weight: 400; color: var(--ui-faint); margin-left: 4px; }
-.app-nav a[aria-current="page"] .later { color: var(--ui-faint); }
 .app-user { display: flex; align-items: center; gap: var(--sp-3); flex: none; }
 .app-user__name { font-weight: 500; }
 .app-user__role { color: var(--ui-muted); font-size: var(--fs-caption); display: block; line-height: 1.1; }
@@ -372,10 +370,6 @@ body.has-modal { overflow: hidden; }
 .opt-row { cursor: pointer; }
 .opt-row input[type=radio] { accent-color: var(--corp-orange); width: 16px; height: 16px; margin: 0; }
 .opt-row.is-selected td { background: var(--ui-soft) !important; }
-
-/* ---------- Заглушка раздела ---------- */
-.stub { border-radius: var(--radius-card); background: var(--ui-surface); padding: var(--sp-12) var(--sp-8); display: flex; flex-direction: column; gap: var(--sp-3); align-items: flex-start; }
-.stub h2 { font-size: var(--fs-h3); font-weight: 500; }
 
 /* ---------- Экран входа ---------- */
 .login-page { min-height: 100vh; display: flex; flex-direction: column; background: var(--corp-white); }

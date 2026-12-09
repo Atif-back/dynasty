@@ -1,17 +1,11 @@
 # API ремонта комнаты и переселения (M01–M10, J02)
 
-Префикс `/api/housing/repairs`, роль `commandant` (без входа — 401, другая роль — 403).
-Код: `app/housing/repairs.py` (логика), `app/housing/repairs_router.py` (роутер), проверка —
-`app/housing/repairs_selfcheck.py`. Подключение в `app/main.py`:
+Префикс `/api/housing/repairs`, роль `commandant` (без входа — 401, с другой ролью — 403).
+Логика — `app/housing/repairs.py`, эндпоинты — `app/housing/repairs_router.py`.
 
-```python
-from .housing import repairs_router
-app.include_router(repairs_router.router)
-```
-
-Ошибки — HTTP 4xx `{"detail": "причина по-русски", ...}`; у отказов применения/отката дополнительно
-`conflicts: [строка]` и/или `audit: {ok, checks, total}` (формат аудита как в `/imports/{id}/save`).
-Даты — `YYYY-MM-DD`; период — полуинтервал `[date_from, date_to)`; `date_to: null` — ремонт без даты окончания.
+Ошибки — HTTP 4xx `{"detail": "причина по-русски", ...}`. При отказе применить или откатить план в ответе
+есть ещё `conflicts: [строка]` и/или `audit: {ok, checks, total}` (аудит в том же формате, что в `/imports/{id}/save`).
+Даты — `YYYY-MM-DD`, период — полуинтервал `[date_from, date_to)`, `date_to: null` — ремонт без даты окончания.
 
 ## Эндпоинты
 
@@ -94,9 +88,10 @@ app.include_router(repairs_router.router)
 - `status`: `move` («Перенос») или `shortage` («Не хватило мест», `new_bed: null`, в `reason` — причина и число
   вариантов вне профиля; при применении — запись в списке нехватки с `plan_id`; `shortage_kind`:
   `shortage | clarify` — вид записи о нехватке).
-- Числа и идентификаторы в примерах иллюстративные.
 - `choice`: `auto` — подобрано в профильном корпусе; `manual` — выбрано комендантом (`method: manual`,
   «Назначена вручную»; при `out_of_profile: true` — «Вне профиля»).
+
+Числа и идентификаторы в примерах условные.
 
 `Option` (варианты для строки, M04) — сначала профильные, затем вне профиля:
 ```json
@@ -133,11 +128,13 @@ app.include_router(repairs_router.router)
 
 ## Проверка
 
+Отдельно от `tests.py` модуль можно прогнать на временной базе:
+
 ```powershell
 $env:DATABASE_URL='sqlite:///var/repairs.db'; $env:JERUY_TODAY='2026-12-10'; python -m app.housing.repairs_selfcheck
 ```
-Сценарий J02 для общего `tests.py`: `from app.housing.repairs_selfcheck import run_j02; run_j02(check)` —
-пересоздаёт базу (`app.seed.reset`), сохраняет книгу `Вахта_2026-12-12.xlsx`, закрывает на ремонт `Л2-219`
-(жилец 2018, сменщик 2017 дома с заездом 12.12, новичок 2020 с заездом 12.12), проверяет сбой `fail_after`,
-применение, аудит, отказ подбора в комнату на ремонте и откат. `check(name, cond, detail)` — необязательный
-обработчик результата; функция возвращает `True`, если все проверки прошли.
+
+Сценарий J02 в `tests.py` берётся отсюда же (`run_j02`). Он пересоздаёт базу, сохраняет книгу
+`Вахта_2026-12-12.xlsx` и закрывает на ремонт `Л2-219`: там живёт 2018, его сменщик 2017 дома и заезжает
+12.12, новичок 2020 тоже заезжает 12.12. Дальше проверяются искусственный сбой посреди применения (`fail_after`),
+применение, аудит, отказ подбора в комнату на ремонте и откат.

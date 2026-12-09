@@ -145,7 +145,7 @@ export default {
           el('div', { class: 'field__label' }, prof && prof.building && !prof.ambiguous ? 'Изменить профиль корпуса' : 'Уточнить профиль корпуса'),
           profileControl({
             extId: p.ext_id || extId, camp: p.camp || p.camp_name, current: prof && prof.building,
-            onDone: async (b) => { toast(`Профиль корпуса: ${b}. Для назначения выполните подбор в загрузке.`, 'ok'); await loadCard(); },
+            onDone: async (b) => { toast(`Профиль корпуса сохранён: ${b}`, 'ok'); await loadCard(); },
           })));
 
       // История проживаний
@@ -169,7 +169,7 @@ export default {
       pickBedModal({
         title: `Перенос: ${p.full_name || extId}`,
         sub: `Сейчас ${stay.bed_code} · ${fmtPeriod(stay.date_from, stay.date_to)}`,
-        intro: 'Допустимые койки на оставшийся период проживания. Вариант вне профиля касается только корпуса по подразделению или должности; остальные правила сервер проверяет повторно.',
+        intro: 'Койки, свободные на оставшийся срок. «Вне профиля» относится только к корпусу по подразделению или должности; остальные правила сервер проверит ещё раз при переносе.',
         load: () => housing.get(`/stays/${encodeURIComponent(stay.id)}/options`),
         confirm: (bed) => housing.post(`/stays/${encodeURIComponent(stay.id)}/move`, { bed_code: bed }),
         confirmLabel: 'Перенести',

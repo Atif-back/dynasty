@@ -1,5 +1,5 @@
-"""API ремонта комнаты и переселения (M01–M10) — префикс /api/housing/repairs, роль commandant.
-Описание эндпоинтов и форм ответов — docs/REPAIRS_API.md. Подключение: app.include_router(repairs_router.router)."""
+"""API ремонта комнаты и переселения (M01–M10): /api/housing/repairs, только комендант.
+Ответы описаны в docs/REPAIRS_API.md."""
 from datetime import date
 
 from fastapi import APIRouter, Depends

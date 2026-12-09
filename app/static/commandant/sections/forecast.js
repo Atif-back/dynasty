@@ -49,8 +49,8 @@ export default {
           el('div', { class: 'label-accent' }, 'Планирование'),
           el('h1', { class: 'page-title' }, 'Прогноз'))),
       alertBox('info', 'Прогноз ничего не меняет',
-        el('div', null, 'Проживания, закрепления и брони остаются прежними: расчёт выполняется без записи в базу. '
-          + 'Спрос оценивается по последним известным заездам и циклу 15/15. Число новых сотрудников до получения списка от отдела кадров неизвестно, поэтому новички в прогноз не входят.')),
+        el('div', null, 'Расчёт ничего не записывает в базу: проживания, закрепления и брони не меняются. '
+          + 'Спрос оценивается по последним известным заездам и циклу 15/15. Сколько придёт новичков, до списка от отдела кадров неизвестно, поэтому в прогнозе их нет.')),
       tabsHost,
       el('div', { class: 'panel' }, controls),
       body);
@@ -345,7 +345,7 @@ export default {
           { title: 'Факт: нехватка', class: 'col-num', render: (r) => numCell(r.fact_shortage) },
           { title: 'Факт: уточнить', class: 'col-num', render: (r) => String(r.fact_clarify ?? 0) },
         ], rows, { emptyText: 'Групп для сравнения нет', rowClass: (r) => (diff(r) ? 'is-warn' : '') }),
-        el('div', { class: 'hint' }, 'Строки с расхождением отмечены слева. Расхождение в числе заездов обычно означает новичков или изменения в графике, которых до списка знать нельзя.')));
+        el('div', { class: 'hint' }, 'Строки с расхождением отмечены слева. Чаще всего разница в заездах — это новички или сдвиги графика, о которых до списка не узнать.')));
 
       const notIn = ppl.estimated_not_in_book || [];
       const notEst = ppl.in_book_not_estimated || [];
@@ -406,7 +406,7 @@ function idsList(ids) {
 function incompleteBlock(inc) {
   if (!inc || inc.complete !== false) return null;
   const items = inc.items || [];
-  return alertBox('warn', `Данные неполные: ${people(inc.count || 0)} не учтено полностью, нехватка может быть больше (не менее)`,
+  return alertBox('warn', `Данные неполные: ${people(inc.count || 0)} не учтено, нехватка может оказаться больше`,
     inc.note ? el('div', null, inc.note) : null,
     el('div', { class: 'hint' }, [
       inc.no_cycle_date ? `нет исходной даты цикла: ${inc.no_cycle_date}` : '',

@@ -3,18 +3,14 @@ import { housing } from '/js/api.js';
 import { el, mount, loading, errorBox, table, button, icon, fmtDateTime } from '/js/ui.js';
 import { bedCode, idLabel } from '../common.js';
 
+// Подписи приходят с сервера (action_label); здесь — запасной вариант.
 const ACTIONS = {
   move: 'Ручной перенос',
-  manual_move: 'Ручной перенос',
   assign: 'Назначение из списка нехватки',
-  shortage_assign: 'Назначение из списка нехватки',
-  save: 'Сохранение назначений',
   import_save: 'Сохранение назначений',
   profile: 'Уточнение профиля',
-  import: 'Загрузка Excel',
   repair_apply: 'Применение плана ремонта',
   repair_rollback: 'Откат плана ремонта',
-  reset: 'Возврат к исходному состоянию',
 };
 
 export default {

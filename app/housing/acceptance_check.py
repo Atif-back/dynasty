@@ -1,14 +1,14 @@
-"""Сверка расселения с ТЗ второго дня (docs/TZ_day2.txt) на данных организаторов. Каждая проверка печатает
-реальные числа. Своя база пересоздаётся (app.seed.reset). При любом провале — код возврата 1.
+"""Приёмочные сценарии расселения по docs/TZ_day2.txt на книгах организаторов. Каждая проверка печатает
+фактические числа. База своя и пересоздаётся (app.seed.reset); при любом провале код возврата 1.
 
 Запуск из каталога проекта (PowerShell):
-    $env:DATABASE_URL='sqlite:///var/day2_housing.db'; $env:JERUY_TODAY='2026-12-10'; python -m app.housing.day2_check
+    $env:DATABASE_URL='sqlite:///var/acceptance.db'; $env:JERUY_TODAY='2026-12-10'; python -m app.housing.acceptance_check
 Ключ --no-browser — без проверки интерфейса в headless-браузере (Playwright, uvicorn на порту 8121).
 """
 import os
 import sys
 
-os.environ.setdefault("DATABASE_URL", "sqlite:///var/day2_housing.db")
+os.environ.setdefault("DATABASE_URL", "sqlite:///var/acceptance.db")
 os.environ.setdefault("JERUY_TODAY", "2026-12-10")
 
 import re  # noqa: E402
@@ -99,6 +99,8 @@ def c1_control_arrival(api: Api):
     print("1. Контрольный заезд (стр. 13, 16): книга 12.12, № 1003 → П1-201-2 «Закреплённая», после сохранения "
           "видна в комнате П1-201")
     reset()
+    with db.tx() as s:
+        n_initial = s.query(Stay).filter(Stay.status == "active").count()
     v = api.upload(book("2026-12-12").name, book("2026-12-12").read_bytes())
     bid = v["batch"]["id"]
     v = api.post(f"/imports/{bid}/allocate").json()
@@ -108,7 +110,7 @@ def c1_control_arrival(api: Api):
     ok("Способ «Закреплённая»", r["method_label"] == "Закреплённая", r["method_label"])
     with db.tx() as s:
         n_before = s.query(Stay).filter(Stay.status == "active").count()
-    ok("До сохранения проживания не меняются (K04)", True)
+    ok("До сохранения проживания не меняются (K04)", n_before == n_initial, f"{n_initial} → {n_before}")
     v = api.post(f"/imports/{bid}/save").json()
     ok("Сохранено, аудит прошёл", v["batch"]["status"] == "saved" and v["audit"]["ok"], v["batch"]["status"])
     rm = api.get("/rooms/П1-201", date="2026-12-12").json()
@@ -334,7 +336,7 @@ def c4_new_book(api: Api):
             ws.cell(rr, hdr[2]).value = "Контрольный Сотрудник"
             changed += 1
     ok("В копии заменена одна строка № 2019", changed == 1, str(changed))
-    tmp = ROOT / "var" / "day2_new_book.xlsx"
+    tmp = ROOT / "var" / "acceptance_new_book.xlsx"
     tmp.parent.mkdir(exist_ok=True)
     wb.save(tmp)
     info(f"временный файл: {tmp}")
@@ -521,7 +523,7 @@ def c7_browser():
                                      + [f"назначить {p['full_name']} {p['bed_code']}" for p in plan["placements"]])
          + f"; другая операция займёт {block_bed}")
     env = dict(os.environ)
-    log = open(ROOT / "var" / "day2_housing_uvicorn.log", "w", encoding="utf-8")
+    log = open(ROOT / "var" / "acceptance_uvicorn.log", "w", encoding="utf-8")
     proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port",
                              str(PORT)], cwd=str(ROOT), env=env, stdout=log, stderr=subprocess.STDOUT)
     try:

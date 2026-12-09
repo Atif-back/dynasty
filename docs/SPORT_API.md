@@ -1,7 +1,7 @@
 # API записи на спорт — префикс `/api/sport`
 
 Код: `app/sport/router.py` (эндпоинты), `app/sport/service.py` (БД, атомарная запись), `app/sport/rules.py`
-(чистые правила допуска), `app/sport/race.py` (гонка за последнее место), `app/sport/selfcheck.py` (самопроверка).
+(правила допуска без обращения к БД), `app/sport/race.py` (гонка за последнее место).
 Экраны: `/m/` (`app/static/m/index.html`, `app.js`, `m.css`).
 
 Даты — `YYYY-MM-DD`, время — `HH:MM`, местное время лагеря. Ошибки — `{"detail": "причина"}`.
@@ -78,10 +78,15 @@ items:[Slot + {date, booked, remaining, my_booking_id|null, can_book, code, reas
   с проверкой rowcount; отмена — DELETE записи и `booked − 1` в той же транзакции.
 
 ## Проверка
+
+Модуль проверяется `app/sport/selfcheck.py`:
+
 ```
 $env:DATABASE_URL='sqlite:///var/sport.db'; python -m app.sport.selfcheck          # всё, включая гонку на :8102
 python -m app.sport.selfcheck --no-race
 python -m app.sport.race                                                          # только гонка
 ```
-Из общего `tests.py`: `from app.sport.race import run_race; r = run_race(port=8102); assert r["ok"]`
-(база гонки — `var/sport_race.db`, сбрасывается; возвращает `{ok, success, full, rows, unique, counter, capacity, …}`).
+
+Гонку за последнее место (J04) `tests.py` запускает через `run_race` из `app/sport/race.py`. Если база
+не передана, гонка идёт на `var/sport_race.db` и каждый раз её сбрасывает. Результат —
+`{ok, success, full, rows, unique, counter, capacity, …}`.

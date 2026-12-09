@@ -110,8 +110,8 @@ function renderList(root, ctx) {
       el('div', { class: 'row' },
         button('Обновить', { kind: 'ghost', icon: 'refresh', onClick: () => load() }),
         button('Новый план', { kind: 'primary', icon: 'tool', onClick: () => createPlanModal(ctx) }))),
-    alertBox('info', 'План ремонта — черновик',
-      el('div', null, 'Создание плана, пересчёт и выбор вариантов не меняют подтверждённое состояние: проживания, закрепления пар, список нехватки и статус комнаты. Изменения сохраняются одной операцией только по кнопке «Применить» в плане. Применённый план можно откатить.')),
+    alertBox('info', 'Как работает план',
+      el('div', null, 'Пока план не применён, это черновик: проживания, закрепления пар, нехватка и статус комнаты не меняются. «Применить» записывает всё одной операцией; применённый план можно откатить.')),
     body);
 
   const load = async () => {
@@ -220,7 +220,7 @@ function createPlanModal(ctx) {
 
   const modal = openModal({
     title: 'Новый план ремонта',
-    sub: 'Черновик плана: подтверждённое состояние не меняется до «Применить»',
+    sub: 'Создаётся черновик, до «Применить» ничего не меняется',
     body: el('div', { class: 'stack-sm' },
       el('div', { class: 'field' }, el('label', { for: 'repair-room' }, 'Комната'), roomInput, datalist, roomErr, roomInfo),
       fromHost,
@@ -279,7 +279,7 @@ function createPlanModal(ctx) {
       const view = await housing.post(BASE, { room_code: known ? known.code : code, date_from: from, date_to: to });
       modal.close();
       const id = view && view.plan && view.plan.id;
-      toast(`План ремонта комнаты ${(view && view.plan && view.plan.room_code) || code} создан. Подтверждённое состояние не изменено.`, 'ok');
+      toast(`План ремонта комнаты ${(view && view.plan && view.plan.room_code) || code} создан`, 'ok');
       if (id !== undefined && id !== null) ctx.navigate(`#/repairs/${encodeURIComponent(id)}`);
     } catch (err) {
       mount(status, failureBox('План не создан', err));
@@ -327,7 +327,7 @@ function renderPlan(root, ctx, planId) {
       if (!ctx.isCurrent()) return;
       state.failure = null;
       setView(view);
-      toast('План пересчитан по текущему состоянию. Подтверждённое состояние не изменено.', 'ok');
+      toast('План пересчитан', 'ok');
     } catch (err) {
       if (!ctx.isCurrent()) return;
       state.failure = { title: 'Пересчёт не выполнен', err, note: 'План и подтверждённое состояние не изменены.' };
@@ -344,12 +344,12 @@ function renderPlan(root, ctx, planId) {
       title: `Применить план ремонта комнаты ${v.plan.room_code}`,
       sub: repairPeriod(v.plan.date_from, v.plan.date_to),
       body: el('div', { class: 'stack-sm' },
-        el('div', null, 'Одной операцией будут сохранены: период ремонта комнаты, переносы закреплений пар, закрытие прежних проживаний с даты начала ремонта (история до неё сохраняется), новые назначения и записи о нехватке.'),
+        el('div', null, 'Одной операцией запишутся: период ремонта, переносы закреплений пар, закрытие прежних проживаний с даты начала ремонта (история до неё остаётся), новые назначения и нехватка.'),
         el('ul', { class: 'issues' },
           el('li', null, `Переносов: ${c.moves ?? 0}`),
           el('li', null, `Не хватило мест: ${c.shortages ?? 0}`),
           c.out_of_profile ? el('li', null, `Вне профиля по выбору коменданта: ${c.out_of_profile}`) : null),
-        el('div', { class: 'hint' }, 'Перед записью сервер повторно сверяет план со свежими данными и выполняет аудит. При расхождении ни одно изменение не применяется.')),
+        el('div', { class: 'hint' }, 'Перед записью сервер сверяет план со свежими данными и проводит аудит. Если что-то разошлось, не применится ничего.')),
       actions: [cancelBtn, okBtn],
     });
     cancelBtn.addEventListener('click', m.close);
@@ -366,7 +366,7 @@ function renderPlan(root, ctx, planId) {
         if (!ctx.isCurrent()) return;
         state.failure = {
           title: 'Применение отклонено', err, recalc: true,
-          note: 'Ни одно изменение этого плана не применено. Пересчитайте план по текущему состоянию и проверьте строки перед повторным применением.',
+          note: 'Ничего из плана не применено. Пересчитайте план и проверьте строки перед повторной попыткой.',
         };
         draw();
       }
@@ -381,8 +381,8 @@ function renderPlan(root, ctx, planId) {
       title: `Откатить план ремонта комнаты ${v.plan.room_code}`,
       sub: `Применён ${fmtDateTime(v.plan.applied_at)}`,
       body: el('div', { class: 'stack-sm' },
-        el('div', null, 'Одной операцией будут восстановлены прежний статус комнаты, назначения, закрепления пар и состав списка нехватки.'),
-        el('div', { class: 'hint' }, 'Если после применения затронутые записи изменялись, откат будет отклонён целиком с перечнем конфликтов; более поздние изменения сохранятся.')),
+        el('div', null, 'Одной операцией вернутся прежний статус комнаты, назначения, закрепления пар и список нехватки.'),
+        el('div', { class: 'hint' }, 'Если затронутые записи менялись после применения, откат отклоняется целиком и показывает конфликты; более поздние изменения не теряются.')),
       actions: [cancelBtn, okBtn],
     });
     cancelBtn.addEventListener('click', m.close);
@@ -397,7 +397,7 @@ function renderPlan(root, ctx, planId) {
       } catch (err) {
         m.close();
         if (!ctx.isCurrent()) return;
-        state.failure = { title: 'Откат отклонён', err, note: 'Ни одно изменение не откачено; более поздние изменения сохранены.' };
+        state.failure = { title: 'Откат отклонён', err, note: 'Ничего не откачено, более поздние изменения на месте.' };
         draw();
       }
     }));
@@ -407,7 +407,7 @@ function renderPlan(root, ctx, planId) {
     pickBedModal({
       title: `Варианты: ${it.who || ''}`,
       sub: [it.kind_label, stayPeriod(it.date_from, it.date_to), it.old_bed ? `прежняя койка ${it.old_bed}` : ''].filter(Boolean).join(' · '),
-      intro: 'Сначала показаны койки профильного корпуса, затем варианты иного профиля с пометкой «Вне профиля». Выбор меняет только черновик плана; подтверждённое состояние изменится после «Применить».',
+      intro: 'Сначала койки профильного корпуса, ниже — с пометкой «Вне профиля». Выбор меняет только черновик плана.',
       load: async () => {
         try { return await housing.get(`${url}/items/${encodeURIComponent(it.id)}/options`); } catch (err) { throw withConflicts(err); }
       },
@@ -419,7 +419,7 @@ function renderPlan(root, ctx, planId) {
         if (!ctx.isCurrent()) return;
         state.failure = null;
         setView(view);
-        toast(`${it.who || 'Строка плана'}: выбрана койка ${opt.bed_code}${opt.out_of_profile ? ' (вне профиля)' : ''}. Изменение в черновике плана.`, 'ok');
+        toast(`${it.who || 'Строка плана'}: выбрана койка ${opt.bed_code}${opt.out_of_profile ? ' (вне профиля)' : ''}`, 'ok');
       },
     });
   };
@@ -457,7 +457,7 @@ function renderPlan(root, ctx, planId) {
 
     const notice = isDraft
       ? alertBox('info', 'Черновик плана',
-        el('div', null, 'До нажатия «Применить» подтверждённое состояние не меняется: проживания, закрепления пар, список нехватки и статус комнаты остаются прежними. Перед применением сервер повторно сверяет план со свежими данными.'))
+        el('div', null, 'Пока план не применён, проживания, закрепления пар, нехватка и статус комнаты остаются прежними. При применении сервер ещё раз сверит план со свежими данными.'))
       : isApplied
         ? alertBox('ok', 'План применён',
           el('div', null, `Комната ${p.room_code} на ремонте ${repairPeriod(p.date_from, p.date_to)}; новые заезды не получают в ней койку в этот период. Откат возможен, пока затронутые записи не менялись после применения.`))

@@ -36,7 +36,7 @@ p { margin: 0; }
 .slide {
   width: 1280px; height: 720px; position: relative; overflow: hidden;
   display: flex; flex-direction: column;
-  padding: 40px var(--pad-x) 0; background: var(--white);
+  padding: 52px var(--pad-x) 0; background: var(--white);
   break-after: page; page-break-after: always;
 }
 .slide:last-child { break-after: auto; page-break-after: auto; }
@@ -61,7 +61,7 @@ p { margin: 0; }
 .x--none { background: transparent; }
 
 /* Заголовок слайда */
-.h { flex: none; margin: 18px 0 0; font-size: 44px; line-height: 1.1; font-weight: 500; letter-spacing: -.02em; max-width: 1100px; }
+.h { flex: none; margin: 0; font-size: 44px; line-height: 1.1; font-weight: 500; letter-spacing: -.02em; max-width: 1100px; }
 .lead { flex: none; margin-top: 14px; font-size: 24px; line-height: 1.35; color: var(--dark); max-width: 1000px; }
 .num { font-variant-numeric: normal; font-weight: 500; letter-spacing: -.03em; line-height: .95; }
 .cap { margin-top: 12px; font-size: 16px; line-height: 1.3; color: var(--gray); }
@@ -83,6 +83,15 @@ p { margin: 0; }
 .st__big { margin-top: 10px; font-size: 48px; }
 .st__big small { font-size: 24px; font-weight: 400; letter-spacing: 0; margin-left: 6px; }
 .two { display: grid; gap: 48px; align-items: center; }
+.txt { font-size: 24px; line-height: 1.35; color: var(--dark); }
+.txt + .txt { margin-top: -10px; }
+.res { padding-left: 20px; border-left: 3px solid var(--yellow); }
+.res .st__big { margin-top: 0; }
+.res p { margin-top: 8px; font-size: 22px; line-height: 1.32; }
+.steps { margin: 0; padding: 0; list-style: none; }
+.steps li { display: grid; grid-template-columns: 84px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 22px; line-height: 1.3; color: var(--dark); }
+.steps li:last-child { border-bottom: 0; }
+.steps b { font-weight: 500; color: var(--black); }
 
 /* ---------- Вайрфреймы ---------- */
 .wf { background: #fff; border: 1px solid var(--light); border-radius: 16px; overflow: hidden; }
@@ -144,14 +153,17 @@ p { margin: 0; }
 .s-title .t-bottom { position: absolute; left: var(--pad-x); right: var(--pad-x); bottom: 40px; }
 .decor { display: flex; align-items: center; column-gap: 10px; width: 100%; }
 .decor__l { flex: 1; height: 1px; background: var(--black); }
-.s-title .t-meta { display: grid; grid-template-columns: 1fr 1fr auto; gap: 24px; margin-top: 16px; font-size: 20px; line-height: 1.3; }
+.s-title .t-meta { display: flex; gap: 48px; margin-top: 16px; font-size: 20px; line-height: 1.3; }
+.s-title .t-meta span { white-space: nowrap; }
+.s-title .t-meta span:last-child { margin-left: auto; }
+.s-title h1 { margin-top: 100px; }
 
 /* ---------- 02 · Решение ---------- */
 .srv { display: flex; align-items: center; justify-content: center; gap: 16px; height: 56px; border-radius: 999px; background: var(--black); color: #fff; font-size: 22px; font-weight: 500; }
 .srv span { font-weight: 400; color: var(--yellow); }
-.links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; height: 26px; }
+.links { display: grid; grid-template-columns: 1.55fr 1fr 1fr; gap: 24px; height: 26px; }
 .links i { display: block; width: 2px; height: 100%; margin: 0 auto; background: var(--dark); }
-.roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.roles { display: grid; grid-template-columns: 1.55fr 1fr 1fr; gap: 24px; }
 .role { border-radius: 24px; background: var(--bg1); padding: 22px 26px 26px; }
 .role__dev { height: 148px; display: flex; align-items: flex-end; justify-content: center; }
 .role h3 { margin: 18px 0 0; font-size: 26px; line-height: 1.1; font-weight: 500; }
@@ -183,8 +195,8 @@ p { margin: 0; }
 .lad__no { position: absolute; font-size: 16px; color: var(--gray); }
 .ex { border-radius: 24px; background: var(--yellow); padding: 26px 28px; }
 .ex__l { font-size: 16px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
-.ex__id { margin-top: 18px; font-size: 22px; }
-.ex__code { margin-top: 8px; font-size: 48px; }
+.ex__id { font-size: 22px; line-height: 1.3; }
+.ex__code { margin-top: 14px; font-size: 48px; }
 .ex p { margin-top: 12px; font-size: 22px; line-height: 1.3; }
 .note { margin-top: 22px; display: flex; gap: 12px; align-items: flex-start; font-size: 22px; line-height: 1.3; color: var(--dark); }
 .note .x { margin-top: -1px; }
@@ -205,9 +217,7 @@ p { margin: 0; }
 .arrows { position: relative; }
 .arrows svg { position: absolute; left: 0; top: 0; overflow: visible; }
 .arr-l { position: absolute; left: 0; right: 0; text-align: center; font-size: 16px; color: var(--gray); }
-.outc { margin-top: 34px; display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 24px; }
-.outc div { display: flex; gap: 12px; align-items: flex-start; font-size: 22px; line-height: 1.3; }
-.outc .x { margin-top: -1px; }
+.outc { margin-top: 30px; font-size: 22px; line-height: 1.35; color: var(--dark); max-width: 1000px; }
 
 /* ---------- 08 · Допуск к записи ---------- */
 .chk-wrap { display: grid; grid-template-columns: 1fr 400px; gap: 48px; align-items: center; }
@@ -221,7 +231,7 @@ p { margin: 0; }
 .ck--ok .n { background: var(--yellow); border-color: var(--yellow); }
 .race { border-radius: 24px; background: var(--black); color: #fff; padding: 30px 32px 34px; }
 .race .l { font-size: 16px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--yellow); }
-.race .num { margin-top: 22px; font-size: 104px; color: var(--yellow); white-space: nowrap; }
+.race .num { margin-top: 0; font-size: 104px; color: var(--yellow); white-space: nowrap; }
 .race .num span { color: #fff; font-weight: 400; font-size: 72px; margin: 0 10px; }
 .race p { margin-top: 20px; font-size: 22px; line-height: 1.32; color: rgba(255,255,255,.85); }
 
@@ -247,20 +257,19 @@ p { margin: 0; }
 .mono { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 8px; background: var(--bg1); font-size: 20px; font-weight: 500; color: var(--black); }
 
 /* ---------- 10 · Ограничения ---------- */
-.risk { display: grid; grid-template-columns: 52px 520px 1fr; gap: 24px; align-items: baseline; padding: 18px 0; border-top: 1px solid var(--line); }
+.risk { display: grid; grid-template-columns: 590px 1fr; gap: 24px; align-items: baseline; padding: 18px 0; border-top: 1px solid var(--line); }
 .risk:last-child { border-bottom: 1px solid var(--line); }
 .risk .n { font-size: 18px; color: var(--orange); font-weight: 500; font-variant-numeric: tabular-nums; }
 .risk h4 { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 500; }
 .risk p { font-size: 22px; line-height: 1.3; color: var(--gray); }
 
 /* ---------- 11 · Дальше ---------- */
-.nx-main { display: grid; grid-template-columns: 380px 1fr; gap: 40px; align-items: center; padding: 28px 34px; border-radius: 24px; background: var(--yellow); }
-.nx-main .l { font-size: 16px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
-.nx-main h4 { margin: 12px 0 0; font-size: 34px; line-height: 1.1; font-weight: 500; letter-spacing: -.01em; }
-.nx-main p { font-size: 22px; line-height: 1.35; }
-.nxg { margin-top: 64px; }
-.nx h4 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 500; }
-.nx p { margin-top: 10px; font-size: 22px; line-height: 1.3; color: var(--gray); }
+.nx-main { padding: 28px 34px 30px; border-radius: 24px; background: var(--yellow); max-width: 1000px; }
+.nx-main h4 { margin: 0; font-size: 32px; line-height: 1.15; font-weight: 500; letter-spacing: -.01em; }
+.nx-main p { margin-top: 12px; font-size: 22px; line-height: 1.35; }
+.nxl { margin: 36px 0 0; padding: 0 0 0 26px; font-size: 22px; line-height: 1.35; color: var(--dark); }
+.nxl li { margin-bottom: 12px; break-inside: avoid; }
+.nxl li::marker { color: var(--orange); }
 
 /* ---------- 12 · Запуск ---------- */
 .s-end { background: var(--black); color: #fff; }
@@ -268,11 +277,10 @@ p { margin: 0; }
 .s-end .sec__d::before { background: rgba(255,255,255,.16); }
 .s-end .x { background: var(--black); }
 .url { font-size: 60px; line-height: 1; font-weight: 500; letter-spacing: -.03em; color: var(--yellow); }
-.run { margin-top: 48px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
-.run > div { border-radius: 24px; background: var(--dark); padding: 26px 30px 30px; }
-.run .n { font-size: 16px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--yellow); }
-.run h4 { margin: 16px 0 0; font-size: 28px; line-height: 1.1; font-weight: 500; }
-.run p { margin-top: 10px; font-size: 22px; line-height: 1.3; color: rgba(255,255,255,.8); }
+.run { margin: 48px 0 0; padding: 0 0 0 30px; font-size: 26px; line-height: 1.35; color: rgba(255,255,255,.85); }
+.run li { padding-left: 8px; margin-bottom: 18px; }
+.run li::marker { color: var(--yellow); font-weight: 500; }
+.run b { font-weight: 500; color: #fff; }
 .s-end .foot { color: rgba(255,255,255,.6); }
 .s-end .foot .pg { color: #fff; }
 </style>
@@ -282,22 +290,20 @@ p { margin: 0; }
 <!-- 01 · Титул и задача -->
 <section class="slide s-title">
   <img class="t-logo" src="../design-system/assets/logo-mono-black.svg" alt="Альянс Алтын">
-  <div class="t-kicker">Кейс-чемпионат · Разработка продукта · Команда Dynasty</div>
   <h1>Расселение<br>и запись на спорт</h1>
-  <p class="t-sub">Сейчас списки на вахту приходят в Excel, койки распределяют вручную, запись в зал не ведётся</p>
+  <p class="t-sub">Сейчас кадры присылают списки на вахту в Excel, комендант раскладывает людей по койкам вручную. Записи в зал нет совсем.</p>
   <div class="t-bottom">
-    <div class="decor"><span class="decor__l"></span><i class="x x--black x--none"></i><span class="decor__l"></span><i class="x x--black x--none"></i><span class="decor__l"></span></div>
-    <div class="t-meta"><span>Рудник Джеруй, два вахтовых лагеря</span><span>600 коек, вахта 15/15</span><span>10 декабря 2026</span></div>
+    <div class="decor"><span class="decor__l"></span></div>
+    <div class="t-meta"><span>Команда Dynasty</span><span>Рудник Джеруй: два лагеря, 600 коек, вахта 15/15</span><span>10 декабря 2026</span></div>
   </div>
 </section>
 
 <!-- 02 · Решение -->
 <section class="slide">
-  <div class="sec"><span class="sec__t">Решение</span><span class="sec__d"><i class="x"></i><i class="x"></i><i class="x"></i></span></div>
-  <h2 class="h">Система знает, кто и когда в лагере</h2>
-  <p class="lead">и по явным правилам распределяет койки и места на занятиях</p>
+  <h2 class="h">Что мы сделали</h2>
+  <p class="lead">Система знает, кто сейчас живёт на какой койке и до какого числа. Отсюда считаются и расселение, и запись в зал.</p>
   <div class="main">
-    <div class="srv">Сервер лагеря и Wi-Fi <span>интернет не нужен</span></div>
+    <div class="srv">Сервер в лагере, телефоны и компьютер — по Wi-Fi <span>интернет не нужен</span></div>
     <div class="links"><i></i><i></i><i></i></div>
     <div class="roles">
       <div class="role">
@@ -305,21 +311,21 @@ p { margin: 0; }
           <div><div class="mon__s"><span class="mon__side"></span><div class="mon__c"><i class="b b--d" style="width:60%"></i><i class="b"></i><i class="b"></i><i class="b" style="width:80%"></i><i class="mini-y" style="width:64px;margin-top:auto"></i></div></div><div class="mon__st"></div></div>
         </div>
         <h3>Комендант</h3>
-        <p>Excel, подбор коек, нехватка, ремонт</p>
+        <p>Загружает Excel от кадров, жмёт «Подобрать койки», разбирается с теми, кому не хватило места, закрывает комнаты на ремонт</p>
       </div>
       <div class="role">
         <div class="role__dev">
           <div class="mph"><i class="b b--d" style="width:70%"></i><div class="pcm"><i class="b"></i><i class="b" style="width:60%"></i></div><div class="pcm"><i class="b"></i><i class="mini-y"></i></div><div class="pcm"><i class="b"></i><i class="b" style="width:60%"></i></div></div>
         </div>
         <h3>Вахтовик</h3>
-        <p>Своя койка и запись на занятие с телефона</p>
+        <p>С телефона: где моя койка, запись в зал</p>
       </div>
       <div class="role">
         <div class="role__dev">
           <div class="mph"><i class="b b--d" style="width:70%"></i><div class="pcm"><i class="b" style="width:70%"></i><i class="mini-y" style="width:60%"></i></div><div class="pcm"><i class="b" style="width:70%"></i><i class="mini-y" style="width:60%"></i></div><div class="pcm"><i class="b" style="width:70%"></i><i class="mini-y" style="width:60%"></i></div></div>
         </div>
         <h3>Инструктор</h3>
-        <p>Список записанных и отметка «Пришёл»</p>
+        <p>Отмечает, кто пришёл</p>
       </div>
     </div>
   </div>
@@ -328,8 +334,7 @@ p { margin: 0; }
 
 <!-- 03 · Как выбирается койка -->
 <section class="slide">
-  <div class="sec"><span class="sec__t">Расселение</span><span class="sec__d"><i class="x"></i><i class="x"></i><i class="x"></i></span></div>
-  <h2 class="h">Койку выбирают явные правила, по порядку</h2>
+  <h2 class="h">Как выбирается койка</h2>
   <div class="main">
     <div class="lad-wrap">
       <div class="lad">
@@ -339,18 +344,16 @@ p { margin: 0; }
         </svg>
         <span class="lad__no" style="left:54px;top:106px">нет</span>
         <span class="lad__no" style="left:154px;top:232px">нет</span>
-        <div class="rung rung--1"><span class="n">1</span><div><h4>Койка сменщика</h4><p>закреплена за парой, сменщик выехал</p></div></div>
-        <div class="rung rung--2"><span class="n">2</span><div><h4>Свободная койка своего корпуса</h4><p>сначала комната своей смены</p></div></div>
-        <div class="rung rung--3"><span class="n">3</span><div><h4>«Не хватило мест»</h4><p>с причиной, решает комендант</p></div></div>
+        <div class="rung rung--1"><span class="n">1</span><div><h4>Койка сменщика</h4><p>одна на пару, если сменщик уже уехал</p></div></div>
+        <div class="rung rung--2"><span class="n">2</span><div><h4>Свободная койка своего корпуса</h4><p>лучше в комнате своей смены</p></div></div>
+        <div class="rung rung--3"><span class="n">3</span><div><h4>«Не хватило мест»</h4><p>с причиной, дальше решает комендант</p></div></div>
       </div>
       <div>
         <div class="ex">
-          <div class="ex__l">Пример</div>
-          <div class="ex__id">№&nbsp;1003</div>
+          <div class="ex__id">№&nbsp;1003 получает койку сменщика №&nbsp;1004</div>
           <div class="num ex__code">П1-201-2</div>
-          <p>койка сменщика, шаг 1</p>
         </div>
-        <div class="note"><i class="x"></i><span>Перед сохранением — аудит по шести правилам</span></div>
+        <p class="note">Перед сохранением всё перепроверяется по шести правилам из приложения 2</p>
       </div>
     </div>
   </div>
@@ -359,14 +362,12 @@ p { margin: 0; }
 
 <!-- 04 · Сценарий 1: пересменка 12.12 -->
 <section class="slide">
-  <div class="sec"><span class="sec__t">Сценарий 1 · 12 декабря</span><span class="sec__d"><i class="x"></i><i class="x"></i><i class="x"></i></span></div>
-  <h2 class="h">Система подбирает койки по списку из Excel</h2>
+  <h2 class="h">12 декабря кадры прислали список на&nbsp;137&nbsp;человек</h2>
   <div class="main">
     <div class="two" style="grid-template-columns: 1fr 680px;">
       <div class="sc">
-        <div class="st"><div class="st__l">Ситуация</div><p>Книга на 12.12: 137&nbsp;человек приезжают</p></div>
-        <div class="st"><div class="st__l">Система</div><p>«Подобрать койки» по&nbsp;правилам, затем аудит</p></div>
-        <div class="st st--res"><div class="st__l">Итог</div><div class="num st__big">137<small>из 137</small></div><p>назначены, нарушений нет</p></div>
+        <p class="txt">Комендант загружает файл и нажимает «Подобрать койки». Перед сохранением система сама прогоняет аудит.</p>
+        <div class="res"><div class="num st__big">137<small>из 137</small></div><p>получили койку, нарушений нет</p></div>
       </div>
       <div>
         <div class="wf">
@@ -392,14 +393,13 @@ p { margin: 0; }
 
 <!-- 05 · Сценарий 2: нехватка -->
 <section class="slide">
-  <div class="sec"><span class="sec__t">Сценарий 2 · 19 января</span><span class="sec__d"><i class="x"></i><i class="x"></i><i class="x"></i></span></div>
-  <h2 class="h">Не хватило места: система не селит наугад</h2>
+  <h2 class="h">Если места нет — человек не&nbsp;теряется</h2>
   <div class="main">
     <div class="two" style="grid-template-columns: 1fr 680px;">
       <div class="sc">
-        <div class="st"><div class="st__l">Ситуация</div><p>Новичок №&nbsp;2039, дневная смена, профиль П2</p></div>
-        <div class="st"><div class="st__l">Система</div><p>Показывает причину и&nbsp;46&nbsp;вариантов вне профиля</p></div>
-        <div class="st st--res"><div class="st__l">Итог</div><p>Комендант выбрал <b style="font-weight:500">П3-115-1</b></p></div>
+        <p class="txt">19 января новичку №&nbsp;2039 из дневной смены не нашлось койки&nbsp;в&nbsp;П2.</p>
+        <p class="txt">Он попадает в&nbsp;«Не хватило мест» вместе с&nbsp;причиной. По&nbsp;кнопке «Подобрать» комендант видит 46&nbsp;вариантов вне профиля.</p>
+        <div class="res"><p>Комендант выбрал <b style="font-weight:500">П3-115-1</b></p></div>
       </div>
       <div>
         <div class="wf">
@@ -416,7 +416,7 @@ p { margin: 0; }
             <div class="vr" style="border-bottom:0"><i class="b" style="width:92px"></i><span></span><span class="wtag">Вне профиля</span></div>
           </div>
         </div>
-        <p class="cap">Схема окна коменданта. Вариант вне профиля назначается только вручную</p>
+        <p class="cap">Схема окна. Вне профиля система сама никого не селит, только комендант</p>
       </div>
     </div>
   </div>
@@ -425,8 +425,8 @@ p { margin: 0; }
 
 <!-- 06 · Сценарий 3: ремонт Л2-219 -->
 <section class="slide">
-  <div class="sec"><span class="sec__t">Сценарий 3 · Ремонт</span><span class="sec__d"><i class="x"></i><i class="x"></i><i class="x"></i></span></div>
-  <h2 class="h">Комнату Л2-219 закрывают на ремонт с 10 декабря</h2>
+  <h2 class="h">Ремонт: что происходит с жильцами</h2>
+  <p class="lead">Л2-219 закрывают с 10 декабря. В ней живёт пара сменщиков, и ещё один новичок должен заехать 12-го.</p>
   <div class="main">
     <div class="rep">
       <div class="room room--off">
@@ -439,7 +439,7 @@ p { margin: 0; }
           <g stroke="#000000" stroke-width="2" fill="none"><path d="M20 121 H262"/><path d="M20 229 H262"/></g>
           <g fill="#000000"><path d="M274 121 L260 114 V128 Z"/><path d="M274 229 L260 222 V236 Z"/></g>
         </svg>
-        <span class="arr-l" style="top:88px">вместе с закреплением</span>
+        <span class="arr-l" style="top:88px">пара переезжает вместе</span>
       </div>
       <div class="room room--to">
         <div class="room__h"><b>Л2-220</b></div>
@@ -447,25 +447,23 @@ p { margin: 0; }
         <div class="bed"><b>Л2-220-2</b><span>№&nbsp;2020</span></div>
       </div>
     </div>
-    <div class="outc">
-      <div><i class="x"></i><span>2 переноса, нехватки&nbsp;0</span></div>
-      <div><i class="x"></i><span>До «Применить» ничего не меняется</span></div>
-      <div><i class="x"></i><span>Откат — одной операцией</span></div>
-    </div>
+    <p class="outc">2 переноса, нехватки&nbsp;0. Пока комендант не нажал «Применить», ничего не меняется. Откатить можно одной операцией.</p>
   </div>
   <div class="foot"><img src="../design-system/assets/logo-color-black.svg" alt="Альянс Алтын"><span>Джеруй · расселение и спорт</span><span class="sp"></span><span class="pg">06</span></div>
 </section>
 
 <!-- 07 · Сценарий 4: запись в зал -->
 <section class="slide">
-  <div class="sec"><span class="sec__t">Сценарий 4 · 10 декабря</span><span class="sec__d"><i class="x"></i><i class="x"></i><i class="x"></i></span></div>
-  <h2 class="h">Вахтовик записывается в зал на вечер</h2>
+  <h2 class="h">Вечером после смены — в зал</h2>
   <div class="main">
     <div class="two" style="grid-template-columns: 1fr 508px;">
-      <div class="sc">
-        <div class="st"><div class="st__l">Ситуация</div><p>№&nbsp;1004 на вахте до 12.12, дневная смена 08:00–20:00</p></div>
-        <div class="st"><div class="st__l">Система</div><p>17:00 закрыто сменой, на 20:30 запись открыта</p></div>
-        <div class="st st--res"><div class="st__l">Итог</div><p>Записан на 20:30, инструктор отмечает «Пришёл»</p></div>
+      <div>
+        <p class="txt">10 декабря. №&nbsp;1004 на&nbsp;вахте до&nbsp;12.12, работает в&nbsp;дневную смену 08:00–20:00.</p>
+        <ul class="steps" style="margin-top:22px">
+          <li><b>17:00</b><span>закрыто: в это время он на смене</span></li>
+          <li><b>20:30</b><span>запись открыта, записался</span></li>
+        </ul>
+        <p class="txt" style="margin-top:22px">В зале инструктор отмечает его «Пришёл».</p>
       </div>
       <div class="phones">
         <div class="ph-wrap">
@@ -498,21 +496,19 @@ p { margin: 0; }
 
 <!-- 08 · Допуск к записи -->
 <section class="slide">
-  <div class="sec"><span class="sec__t">Спорт · Допуск</span><span class="sec__d"><i class="x"></i><i class="x"></i><i class="x"></i></span></div>
-  <h2 class="h">Каждую запись проверяет сервер</h2>
+  <h2 class="h">Что сервер проверяет перед записью</h2>
   <div class="main">
     <div class="chk-wrap">
       <div class="chk">
-        <div class="ck"><span class="n">1</span><div><h4>Занятие своего лагеря</h4><p>чужие занятия не видны и не принимаются</p></div></div>
-        <div class="ck"><span class="n">2</span><div><h4>Вахтовик в лагере всё время занятия</h4><p>приезд и отъезд по умолчанию в 12:00</p></div></div>
-        <div class="ck"><span class="n">3</span><div><h4>Не пересекается со сменой и другой записью</h4><p>«В это время у вас рабочая смена»</p></div></div>
-        <div class="ck"><span class="n">4</span><div><h4>Есть свободное место</h4><p>иначе «Мест нет»</p></div></div>
+        <div class="ck"><span class="n">1</span><div><h4>Занятие в его лагере</h4><p>чужих не видно, и по прямой ссылке тоже не запишешься</p></div></div>
+        <div class="ck"><span class="n">2</span><div><h4>Он в лагере всё время занятия</h4><p>считаем, что приезжают и уезжают в 12:00</p></div></div>
+        <div class="ck"><span class="n">3</span><div><h4>Не на смене и не записан на другое</h4></div></div>
+        <div class="ck"><span class="n">4</span><div><h4>Есть место</h4><p>иначе «Мест нет»</p></div></div>
         <div class="ck ck--ok"><span class="n"></span><div><h4>Записан</h4></div></div>
       </div>
       <div class="race">
-        <div class="l">Последнее место</div>
         <div class="num">50<span>→</span>1</div>
-        <p>50 одновременных запросов: одна запись, 49 получили «Мест нет»</p>
+        <p>Проверяли на последнем месте: 50&nbsp;запросов одновременно. Записался один, остальные 49 получили «Мест нет».</p>
       </div>
     </div>
   </div>
@@ -521,14 +517,13 @@ p { margin: 0; }
 
 <!-- 09 · Проверка -->
 <section class="slide">
-  <div class="sec"><span class="sec__t">Проверка</span><span class="sec__d"><i class="x"></i><i class="x"></i><i class="x"></i></span></div>
-  <h2 class="h">Все 16 книг организаторов загружены подряд</h2>
+  <h2 class="h">Прогнали все 16 книг организаторов подряд</h2>
+  <p class="lead">После каждой книги смотрели аудит — нарушений 0.</p>
   <div class="main">
-    <div class="xg" data-cols="4">
+    <div class="xg" data-cols="3">
       <div class="xg__i kp"><div class="num">2068</div><p>заездов</p></div>
-      <div class="xg__i kp"><div class="num">2067</div><p>назначены автоматически</p></div>
-      <div class="xg__i kp kp--hl"><div class="num">1</div><p>нехватка с причиной: №&nbsp;2039</p></div>
-      <div class="xg__i kp"><div class="num">0</div><p>нарушений аудита после каждой книги</p></div>
+      <div class="xg__i kp"><div class="num">2067</div><p>получили койку автоматически</p></div>
+      <div class="xg__i kp kp--hl"><div class="num">1</div><p>не хватило места: №&nbsp;2039, тот самый из&nbsp;19&nbsp;января</p></div>
       <div class="xg__i kp kp--wide wide"><div class="num">23<small>из 23</small></div><div><p>файлов совпали с архивом организаторов</p><span class="mono">tests.py --archive</span></div></div>
     </div>
   </div>
@@ -537,15 +532,14 @@ p { margin: 0; }
 
 <!-- 10 · Где может ошибаться -->
 <section class="slide">
-  <div class="sec"><span class="sec__t">Ограничения</span><span class="sec__d"><i class="x"></i><i class="x"></i><i class="x"></i></span></div>
-  <h2 class="h">Где система может ошибаться</h2>
+  <h2 class="h">Где система может ошибиться</h2>
   <div class="main">
     <div>
-      <div class="risk"><span class="n">01</span><h4>Категория новичка не приходит из кадров</h4><p>Профиль — по должности; неясный случай — «Уточнить профиль»</p></div>
-      <div class="risk"><span class="n">02</span><h4>Часы приезда и отъезда не известны</h4><p>Принято 12:00, меняется в настройках лагеря</p></div>
-      <div class="risk"><span class="n">03</span><h4>Прогноз не знает новичков</h4><p>На 12.12 предсказано 135 из 137 заездов</p></div>
-      <div class="risk"><span class="n">04</span><h4>Вход без пароля</h4><p>В прототипе роль выбирается на экране входа</p></div>
-      <div class="risk"><span class="n">05</span><h4>PostgreSQL не проверен на сервере</h4><p>Поддержка в коде есть, проверено на SQLite</p></div>
+      <div class="risk"><h4>Кадры не присылают категорию новичка</h4><p>Профиль выводим по должности. Если неясно — «Уточнить профиль», корпус выбирает комендант</p></div>
+      <div class="risk"><h4>Неизвестно, во сколько приезжают и уезжают</h4><p>Взяли 12:00, в настройках лагеря можно поменять</p></div>
+      <div class="risk"><h4>Прогноз не знает про новичков</h4><p>На 12.12 он дал 135 из 137 заездов</p></div>
+      <div class="risk"><h4>Вход без пароля</h4><p>Пока роль просто выбирается на экране входа</p></div>
+      <div class="risk"><h4>PostgreSQL на сервере не запускали</h4><p>В коде поддержка есть, сами гоняли на SQLite</p></div>
     </div>
   </div>
   <div class="foot"><img src="../design-system/assets/logo-color-black.svg" alt="Альянс Алтын"><span>Джеруй · расселение и спорт</span><span class="sp"></span><span class="pg">10</span></div>
@@ -553,34 +547,32 @@ p { margin: 0; }
 
 <!-- 11 · Что дальше -->
 <section class="slide">
-  <div class="sec"><span class="sec__t">Развитие</span><span class="sec__d"><i class="x"></i><i class="x"></i><i class="x"></i></span></div>
   <h2 class="h">Что дальше</h2>
   <div class="main">
     <div class="nx-main">
-      <div><div class="l">Первым делом</div><h4>Сорванная пересменка</h4></div>
-      <p>Перевал закрыт или транспорт не пришёл: продление вахты и пересчёт нехватки за один шаг</p>
+      <h4>Первым делом — сорванная пересменка</h4>
+      <p>Перевал закрыли или транспорт не пришёл: люди остаются на вахте дольше, и надо заново считать, кому не хватает коек. Хотим делать это за один шаг.</p>
     </div>
-    <div class="xg nxg" data-cols="4">
-      <div class="xg__i nx"><h4>QR-код при заселении</h4><p>Фактическая занятость коек</p></div>
-      <div class="xg__i nx"><h4>Обмен с кадрами</h4><p>Вместо Excel на каждую вахту</p></div>
-      <div class="xg__i nx"><h4>Пароли и журнал</h4><p>Учётные записи по ролям</p></div>
-      <div class="xg__i nx"><h4>Питание и транспорт</h4><p>Из того же календаря присутствия</p></div>
-    </div>
+    <ul class="nxl">
+      <li>QR-код при заселении, чтобы видеть, кто реально занял койку</li>
+      <li>Обмен с кадровой системой вместо Excel на каждую вахту</li>
+      <li>Пароли и журнал, учётные записи по ролям</li>
+      <li>Питание и транспорт — из того же календаря</li>
+    </ul>
   </div>
   <div class="foot"><img src="../design-system/assets/logo-color-black.svg" alt="Альянс Алтын"><span>Джеруй · расселение и спорт</span><span class="sp"></span><span class="pg">11</span></div>
 </section>
 
 <!-- 12 · Запуск -->
 <section class="slide s-end">
-  <div class="sec"><span class="sec__t">Запуск</span><span class="sec__d"><i class="x"></i><i class="x"></i><i class="x"></i></span></div>
-  <h2 class="h">Код, комплект для Windows и инструкция</h2>
+  <h2 class="h">Как запустить у себя</h2>
   <div class="main">
     <div class="url">github.com/Atif-back/dynasty</div>
-    <div class="run">
-      <div><div class="n">01 · Скачать</div><h4>Releases, v2.0</h4><p>Python и зависимости внутри</p></div>
-      <div><div class="n">02 · Запустить</div><h4>start.cmd</h4><p>Интернет не нужен</p></div>
-      <div><div class="n">03 · Открыть</div><h4>http://localhost:8000</h4><p>Вход под каждой ролью</p></div>
-    </div>
+    <ol class="run">
+      <li>Скачать архив <b>v2.0</b> из Releases. Python и всё нужное уже внутри</li>
+      <li>Запустить <b>start.cmd</b>. Интернет не нужен</li>
+      <li>Открыть <b>http://localhost:8000</b> и войти под любой ролью</li>
+    </ol>
   </div>
   <div class="foot"><img src="../design-system/assets/logo-color-white.svg" alt="Альянс Алтын"><span>Джеруй · расселение и спорт</span><span class="sp"></span><span class="pg">12</span></div>
 </section>

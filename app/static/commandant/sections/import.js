@@ -308,7 +308,7 @@ export default {
           profileControl({
             extId: r.ext_id, camp: r.camp, compact: true,
             onDone: async (building) => {
-              toast(`Профиль № ${r.ext_id}: корпус ${building}. Выполняется повторный подбор.`, 'ok');
+              toast(`Профиль № ${r.ext_id}: корпус ${building}. Подбираем койки заново.`, 'ok');
               await allocate();
             },
           })));

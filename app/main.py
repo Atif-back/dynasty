@@ -15,6 +15,8 @@ from sqlalchemy.orm import Session
 
 from . import auth, clock, config, db, seed
 from .db import Base
+from .housing.insight_router import router as insight_router
+from .housing.repairs_router import router as repairs_router
 from .housing.router import router as housing_router
 from .sport.router import router as sport_router
 
@@ -39,16 +41,8 @@ app.include_router(auth.router)
 app.include_router(clock.router)   # время показа: GET/PUT/DELETE /api/clock
 app.include_router(housing_router)
 app.include_router(sport_router)
-
-# Вторая очередь: модули подключаются по мере готовности.
-for _name in ("repairs_router", "insight_router"):
-    try:
-        _mod = __import__(f"app.housing.{_name}", fromlist=["router"])
-    except ModuleNotFoundError as e:
-        if e.name != f"app.housing.{_name}":
-            raise
-    else:
-        app.include_router(_mod.router)
+app.include_router(repairs_router)
+app.include_router(insight_router)
 
 
 @app.get("/api/health")

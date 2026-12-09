@@ -19,6 +19,8 @@ try:
 except ImportError:  # старые версии PyMuPDF
     import fitz
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # «×» в выводе ломает консоль cp1251
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "presentation" / "slides.html"
 PDF = ROOT / "presentation" / "Презентация_Джеруй.pdf"
