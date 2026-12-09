@@ -14,6 +14,7 @@ import html
 import pathlib
 import re
 import shutil
+import subprocess
 import sys
 
 import markdown
@@ -166,6 +167,25 @@ def main() -> int:
     shutil.copyfile(PRESENTATION, out / f"{TEAM}_Презентация.pdf")
     shutil.copyfile(ROOT / "README.md", out / "Инструкция_по_запуску.md")
 
+    # Исходный код — то же, что в репозитории на коммите HEAD (без брендбука организаторов).
+    code = out / "Исходный_код"
+    code.mkdir()
+    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, check=True,
+                            capture_output=True, text=True).stdout.strip()
+    dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, check=True,
+                           capture_output=True, text=True).stdout.strip()
+    src_zip = code / "dynasty-src.zip"
+    subprocess.run(["git", "archive", "--format=zip", "--prefix=dynasty/", "-o", str(src_zip), "HEAD",
+                    "--", ".", ":(exclude)Брендбук*.pdf"], cwd=ROOT, check=True)
+    (code / "Коммит.txt").write_text(
+        f"Архив dynasty-src.zip — исходный код репозитория {REPO} на коммите {commit}.\n"
+        "Внутри: app\\ (сервер и интерфейс), tests.py, start.cmd, tools\\ (сборка комплекта, документации,\n"
+        "презентации), data\\ (исходные данные и книги Excel), docs\\, design-system\\, presentation\\.\n"
+        "Запуск из исходников и сборка комплекта — раздел «Запасной путь» в Инструкция_по_запуску.pdf.\n",
+        encoding="utf-8")
+    if dirty:
+        print("  внимание: в рабочем каталоге есть незакоммиченные изменения — в архив кода они не попали")
+
     kit = out / "Комплект_для_Windows"
     kit.mkdir()
     zip_hash = sha256(RELEASE_ZIP)
@@ -175,6 +195,7 @@ def main() -> int:
     (out / "Ссылка_на_код.txt").write_text(
         f"Команда {TEAM} · Расселение и запись на спорт · рудник Джеруй\n\n"
         f"Код:                {REPO}\n"
+        "Код без GitHub:     Исходный_код\\dynasty-src.zip в этой папке\n"
         f"Комплект для Windows: {REPO}/releases/latest  (файл {RELEASE_ZIP.name})\n"
         f"SHA-256 комплекта:  {zip_hash}\n\n"
         "Запуск: распаковать комплект, в папке release выполнить start.cmd,\n"
@@ -189,6 +210,7 @@ def main() -> int:
         "                                  примеры Excel, база, время показа, контрольные примеры, tests.py\n"
         "  Инструкция_по_запуску.md        то же в Markdown (README репозитория)\n"
         "  Документация\\                   описание решения и API модулей\n"
+        "  Исходный_код\\                   весь код репозитория одним архивом (без GitHub)\n"
         "  Комплект_для_Windows\\           тот же архив, что в релизе на GitHub, и его SHA-256\n",
         encoding="utf-8")
 
