@@ -6,3 +6,4 @@ __pycache__/
 release/
 # ZIP комплекта для GitHub Releases (tools/build_release.py)
 dist/
+presentation/preview/
