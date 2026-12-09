@@ -1,20 +1,126 @@
-"""Самопроверка на четырёх сценариях (ТЗ, стр. 15: J01–J04) и приёмка A01/A02.
+"""Самопроверка на четырёх сценариях (ТЗ, стр. 15: J01–J04), приёмка A01/A02 и модули приложения.
 
-Запуск из каталога проекта (или из каталога релиза):
-    python tests.py            # J01–J04 и все 16 книг (A01, A02, контрольный заезд)
-    python tests.py --quick    # только J01–J04
+Запуск из каталога комплекта (встроенный Python) или из исходников (python):
+    .\\runtime\\python.exe tests.py                     # J01–J04, все 16 книг, модули приложения
+    .\\runtime\\python.exe tests.py --quick             # только J01–J04
+    .\\runtime\\python.exe tests.py --archive "..\\Материалы_Разработка_продукта.zip"
+        # то же, что полный прогон, но на данных из архива организаторов (ТЗ, стр. 17):
+        # архив распаковывается во временный каталог, 16 книг и 7 CSV сверяются по SHA-256
+        # с data\\excel и data\\seed комплекта, затем все сценарии идут на данных из архива.
 
-Работает на отдельной тестовой базе var/tests.db (гонка J04 — var/tests_race.db); рабочая база
-var/jeruy.db не открывается. Другую тестовую базу можно задать переменной TESTS_DATABASE_URL.
-По каждому сценарию печатается результат; при любом нарушении код возврата 1.
+Работает на отдельных тестовых базах в var/ (tests.db, tests_race.db, tests_mod_*.db, sport_race.db);
+рабочая база var/jeruy.db не открывается. Другую основную тестовую базу можно задать переменной
+TESTS_DATABASE_URL. По каждому сценарию печатается результат; при любом нарушении код возврата 1,
+при ошибке в параметрах или архиве — 2.
 """
+import argparse
+import atexit
+import hashlib
 import os
+import shutil
 import socket
+import subprocess
 import sys
+import tempfile
 import time
+import unicodedata
+import zipfile
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
+_ap = argparse.ArgumentParser(description="Самопроверка Джеруй: J01–J04, 16 книг, модули приложения")
+_ap.add_argument("--quick", action="store_true", help="только J01–J04 (без 16 книг и модулей)")
+_ap.add_argument("--archive", metavar="ZIP", help="архив организаторов: сверить файлы и прогнать на его данных")
+ARGS = _ap.parse_args()
+
+
+# =========================================================================== архив организаторов (стр. 17)
+
+
+def _nfc(s: str) -> str:
+    return unicodedata.normalize("NFC", s)
+
+
+def _zip_name(info: zipfile.ZipInfo) -> tuple[str, str]:
+    """Имя элемента архива в Юникоде и способ декодирования.
+    Без флага 0x800 zipfile читает имя как cp437; восстанавливаем исходные байты и пробуем UTF-8, затем cp866."""
+    if info.flag_bits & 0x800:
+        return _nfc(info.filename), "utf-8 (флаг 0x800)"
+    raw = info.filename.encode("cp437")
+    try:
+        return _nfc(raw.decode("utf-8")), "utf-8 без флага"
+    except UnicodeDecodeError:
+        return _nfc(raw.decode("cp866")), "cp866"
+
+
+def extract_archive(zpath: Path, dest: Path) -> Counter:
+    """Безопасная распаковка: каждый путь проверяется на выход за пределы dest (zip-slip)."""
+    dest = dest.resolve()
+    how = Counter()
+    with zipfile.ZipFile(zpath) as zf:
+        for info in zf.infolist():
+            name, enc = _zip_name(info)
+            how[enc] += 1
+            name = name.replace("\\", "/")
+            parts = [p for p in name.split("/") if p not in ("", ".")]
+            if not parts or name.startswith("/") or ".." in parts or ":" in name:
+                if parts:
+                    raise ValueError(f"Небезопасный путь в архиве: {name!r}")
+                continue
+            target = dest.joinpath(*parts).resolve()
+            if os.path.commonpath([str(dest), str(target)]) != str(dest):
+                raise ValueError(f"Путь в архиве выходит за каталог распаковки: {name!r}")
+            if info.is_dir() or name.endswith("/"):
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with zf.open(info) as src, open(target, "wb") as out:
+                shutil.copyfileobj(src, out)
+    return how
+
+
+def sha256(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def _by_nfc(d: Path, pattern: str) -> dict[str, Path]:
+    return {_nfc(p.name): p for p in d.glob(pattern) if p.is_file()}
+
+
+ARCHIVE: dict = {}
+if ARGS.archive:
+    zpath = Path(ARGS.archive).expanduser().resolve()
+    print(f"Архив организаторов: {zpath}")
+    if not zpath.is_file():
+        print(f"ОШИБКА: файл архива не найден: {zpath}")
+        sys.exit(2)
+    tmp = Path(tempfile.mkdtemp(prefix="jeruy_tests_archive_"))
+    atexit.register(shutil.rmtree, tmp, True)
+    try:
+        enc = extract_archive(zpath, tmp)
+    except (zipfile.BadZipFile, ValueError, OSError) as e:
+        print(f"ОШИБКА распаковки архива: {e}")
+        sys.exit(2)
+    print(f"  распакован во временный каталог {tmp}; имена: "
+          + ", ".join(f"{k} — {v}" for k, v in sorted(enc.items())))
+    seed_dirs = sorted({p.parent for p in tmp.rglob("*.csv") if _nfc(p.name).startswith("комнаты")})
+    excel_dirs = sorted({p.parent for p in tmp.rglob("*.xlsx")})
+    if len(seed_dirs) != 1 or len(excel_dirs) != 1:
+        print(f"ОШИБКА: в архиве ожидается один каталог CSV и один каталог книг Excel; "
+              f"найдено CSV: {[str(d) for d in seed_dirs]}, Excel: {[str(d) for d in excel_dirs]}")
+        sys.exit(2)
+    ARCHIVE.update(path=zpath, tmp=tmp, seed=seed_dirs[0], excel=excel_dirs[0])
+    # До импорта app: app.config читает SEED_DIR и EXCEL_DIR из окружения; дочерние процессы их наследуют.
+    os.environ["SEED_DIR"] = str(seed_dirs[0])
+    os.environ["EXCEL_DIR"] = str(excel_dirs[0])
 
 # Комплект релиза: зависимости лежат в vendor/ рядом с tests.py. Подключаем их и для дочерних процессов (J04).
 _paths = [str(ROOT)]
@@ -31,14 +137,10 @@ TEST_DB = os.environ.get("TESTS_DATABASE_URL") or f"sqlite:///{(ROOT / 'var' / '
 RACE_DB = f"sqlite:///{(ROOT / 'var' / 'tests_race.db').as_posix()}"
 os.environ["DATABASE_URL"] = TEST_DB        # до импорта app: рабочая база не используется
 os.environ["JERUY_TODAY"] = "2026-12-10"    # исходное состояние — утро 10.12.2026
+# «Время показа» рабочего сервиса (var/clock.json) тесты не читают и не меняют.
+os.environ["JERUY_CLOCK_FILE"] = str(ROOT / "var" / "tests_clock.json")
+(ROOT / "var").mkdir(exist_ok=True)
 
-try:
-    sys.stdout.reconfigure(encoding="utf-8")
-    sys.stderr.reconfigure(encoding="utf-8")
-except Exception:
-    pass
-
-from collections import Counter  # noqa: E402
 from datetime import date  # noqa: E402
 
 from app import config, db, seed  # noqa: E402
@@ -269,8 +371,37 @@ def j04():
 # =========================================================================== A01/A02
 
 
-@scenario("A01/A02: 16 книг из data/excel по порядку дат, аудит после каждой; контрольный заезд")
+@scenario("ARCH: архив организаторов — 16 книг и 7 CSV совпадают с файлами комплекта (SHA-256)")
+def archive_match():
+    pairs = [("книга", ARCHIVE["excel"], ROOT / "data" / "excel", "*.xlsx", 16),
+             ("CSV", ARCHIVE["seed"], ROOT / "data" / "seed", "*.csv", 7)]
+    total = same = 0
+    for kind, a_dir, k_dir, pattern, expected in pairs:
+        a_files, k_files = _by_nfc(a_dir, pattern), _by_nfc(k_dir, pattern)
+        check(f"В архиве {expected} файлов «{pattern}» ({kind})", len(a_files) == expected, str(len(a_files)))
+        for name in sorted(set(a_files) | set(k_files)):
+            a, k = a_files.get(name), k_files.get(name)
+            total += 1
+            if a and k and sha256(a) == sha256(k):
+                same += 1
+                print(f"      совпал   {name}  {sha256(a)[:16]}…")
+            else:
+                why = "нет в комплекте" if not k else "нет в архиве" if not a else \
+                    f"хеши различаются ({a.stat().st_size} / {k.stat().st_size} байт)"
+                print(f"      РАЗЛИЧИЕ {name}: {why}")
+    print(f"      Совпали {same} из {total} (книг Excel и CSV)")
+    check(f"Все файлы архива совпали с data\\excel и data\\seed комплекта: {same} из {total}",
+          same == total == 23, f"{same} из {total}")
+
+
+# Эталон ТЗ (стр. 17 и 16) для последовательной загрузки 16 книг с утра 10.12.2026.
+REF_TOTAL = {"arrivals": 2068, "assigned": 2067, "shortage": 1}
+REF_0119 = {"arrivals": 127, "assigned": 126, "shortage_ext": "2039"}
+
+
+@scenario("A01/A02: 16 книг по порядку дат, аудит после каждой; контрольный заезд; сверка с эталоном ТЗ")
 def acceptance():
+    print(f"      Книги: {config.EXCEL_DIR}; исходные данные: {config.SEED_DIR}")
     seed.reset(db.engine)
     v = svc.allocate_batch(svc.create_import(book("2026-12-12").read_bytes(), book("2026-12-12").name)["batch"]["id"])
     r = row_of(v, "1003")
@@ -279,9 +410,10 @@ def acceptance():
 
     seed.reset(db.engine)
     files = excel_files()
-    check("В data/excel 16 книг", len(files) == 16, str(len(files)))
+    check("Книг Excel — 16", len(files) == 16, str(len(files)))
     tot = Counter()
-    print(f"      {'Книга':26} {'Заезд':>5} {'Назн.':>5} {'Нехв.':>5} {'Уточн.':>6} {'Ошиб.':>5} {'Аудит':>6}")
+    print(f"      {'Книга':26} {'Заезд':>5} {'Выезд':>5} {'Назн.':>5} {'Нехв.':>5} {'Уточн.':>6} {'Ошиб.':>5} "
+          f"{'Аудит':>10}")
     for p in files:
         v = svc.create_import(p.read_bytes(), p.name)
         bid = v["batch"]["id"]
@@ -302,14 +434,27 @@ def acceptance():
                       or (r["status"] != "assigned" and not r["reason"])]
         audit = v["audit"] or {}
         checks = audit.get("checks", [])
-        print(f"      {p.name:26} {c['arrivals']:5} {c['assigned']:5} {c['shortage']:5} {c['clarify']:6} "
-              f"{c['errors']:5} {'ок' if audit.get('ok') else 'НАРУШ':>6}")
-        tot.update({k: c[k] for k in ("arrivals", "assigned", "shortage", "clarify", "errors")})
+        passed = sum(1 for ch in checks if ch.get("ok"))
+        a_txt = f"{'ок' if audit.get('ok') else 'НАРУШ'} {passed}/{len(checks)}"
+        print(f"      {p.name:26} {c['arrivals']:5} {c['departures']:5} {c['assigned']:5} {c['shortage']:5} "
+              f"{c['clarify']:6} {c['errors']:5} {a_txt:>10}")
+        if "2027-01-19" in p.name:
+            short_ids = [r["ext_id"] for r in v["arrivals"] if r["status"] == "shortage"]
+            check(f"Эталон стр. 16, книга 19.01.2027: {REF_0119['arrivals']} заездов, {REF_0119['assigned']} "
+                  f"назначений, в «Не хватило мест» № {REF_0119['shortage_ext']}",
+                  c["arrivals"] == REF_0119["arrivals"] and c["assigned"] == REF_0119["assigned"]
+                  and REF_0119["shortage_ext"] in short_ids,
+                  f"заездов {c['arrivals']}, назначений {c['assigned']}, нехватка {short_ids}")
+        tot.update({k: c[k] for k in ("arrivals", "departures", "assigned", "shortage", "clarify", "errors")})
         check(f"{p.name}: сохранено, аудит по всем правилам без нарушений, у каждой строки «Заезда» есть исход",
               saved and audit.get("ok") and len(checks) >= 6 and all("ok" in ch for ch in checks) and not no_outcome,
               f"saved={saved} audit={audit.get('ok')} правил={len(checks)} без исхода={no_outcome[:5]}")
-    print(f"      {'Итого':26} {tot['arrivals']:5} {tot['assigned']:5} {tot['shortage']:5} {tot['clarify']:6} "
-          f"{tot['errors']:5}")
+    print(f"      {'Итого':26} {tot['arrivals']:5} {tot['departures']:5} {tot['assigned']:5} {tot['shortage']:5} "
+          f"{tot['clarify']:6} {tot['errors']:5}")
+    check(f"Эталон стр. 17: {REF_TOTAL['arrivals']} заездов, {REF_TOTAL['assigned']} назначений, "
+          f"{REF_TOTAL['shortage']} случай нехватки",
+          all(tot[k] == v for k, v in REF_TOTAL.items()),
+          f"заездов {tot['arrivals']}, назначений {tot['assigned']}, нехватка {tot['shortage']}")
     with db.tx() as s:
         a = run_audit(Planner.load(s))
         sh = s.query(Shortage).filter(Shortage.status == "open").count()
@@ -317,24 +462,82 @@ def acceptance():
     check("Итоговый аудит всей базы без нарушений", a["ok"], str([(c["rule"], c["count"]) for c in a["checks"]]))
 
 
+# =========================================================================== модули приложения
+
+MODULES = [  # (модуль, короткое имя для базы и журнала)
+    ("app.housing.selfcheck", "housing"),
+    ("app.housing.repairs_selfcheck", "repairs"),
+    ("app.housing.insight_selfcheck", "insight"),
+    ("app.sport.selfcheck", "sport"),
+]
+
+
+def port_free(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sk:
+        try:
+            sk.bind(("127.0.0.1", port))
+            return True
+        except OSError:
+            return False
+
+
+def module_scenario(mod: str, short: str):
+    @scenario(f"M-{short}: самопроверка модуля {mod} (отдельный процесс, база var/tests_mod_{short}.db)")
+    def run():
+        args = [sys.executable, "-m", mod]
+        if mod == "app.sport.selfcheck" and not port_free(8102):
+            args.append("--no-race")   # гонка этого модуля жёстко на порту 8102; та же гонка проверена в J04
+            print("      порт 8102 занят — модуль запущен с --no-race (гонка 50 запросов проверена в J04)")
+        env = dict(os.environ)
+        env.update(DATABASE_URL=f"sqlite:///{(ROOT / 'var' / f'tests_mod_{short}.db').as_posix()}",
+                   JERUY_TODAY="2026-12-10", PYTHONIOENCODING="utf-8")
+        env.pop("JERUY_NOW", None)
+        log = ROOT / "var" / f"tests_mod_{short}.log"
+        try:
+            out = subprocess.run(args, cwd=str(ROOT), env=env, capture_output=True, stdin=subprocess.DEVNULL,
+                                 timeout=900)
+            rc, text = out.returncode, (out.stdout + out.stderr).decode("utf-8", "replace")
+        except subprocess.TimeoutExpired as e:
+            rc, text = "таймаут 900 с", ((e.stdout or b"") + (e.stderr or b"")).decode("utf-8", "replace")
+        log.write_text(text, encoding="utf-8")
+        lines = text.splitlines()
+        oks = sum(1 for ln in lines if ln.lstrip().startswith(("[OK", "[ok")))
+        fails = [ln.strip() for ln in lines if "[FAIL" in ln]
+        tail = next((ln.strip() for ln in reversed(lines) if ln.strip()), "")
+        print(f"      проверок OK: {oks}, FAIL: {len(fails)}; последняя строка: {tail}; журнал: {log}")
+        for ln in fails[:20]:
+            print(f"      {ln}")
+        if rc != 0 and not fails:
+            for ln in lines[-25:]:
+                print(f"      | {ln}")
+        check(f"{mod}: код возврата 0", rc == 0 and not fails, f"код {rc}, FAIL {len(fails)}")
+    return run
+
+
 # =========================================================================== запуск
 
 
 def main() -> int:
-    quick = "--quick" in sys.argv[1:]
+    quick = ARGS.quick
     print(f"Python {sys.version.split()[0]} ({sys.executable})")
     print(f"Тестовая база: {TEST_DB}; гонка J04: {RACE_DB}; сегодня: {config.today()}")
+    print(f"Данные: {'из архива ' + str(ARCHIVE['path']) if ARCHIVE else 'комплекта'} — "
+          f"CSV {config.SEED_DIR}; книги {config.EXCEL_DIR}")
     t0 = time.time()
+    if ARCHIVE:
+        archive_match()
     for fn in (j01, j02, j03, j04):
         fn()
     if quick:
-        print("\nA01/A02 пропущены (--quick)")
+        print("\nA01/A02 и модули приложения пропущены (--quick)")
     else:
         acceptance()
+        for mod, short in MODULES:   # по очереди: самопроверка спорта поднимает uvicorn на 8102
+            module_scenario(mod, short)()
     print()
     print("Сводка:")
     for name, okn, fail in RESULTS:
-        print(f"  {name:8} {'ПРОЙДЕН' if fail == 0 else 'НЕ ПРОЙДЕН':10} проверок {okn + fail}, нарушений {fail}")
+        print(f"  {name:10} {'ПРОЙДЕН' if fail == 0 else 'НЕ ПРОЙДЕН':10} проверок {okn + fail}, нарушений {fail}")
     failed = [n for n, _, f in RESULTS if f]
     print(f"Время: {time.time() - t0:.0f} с")
     if failed:

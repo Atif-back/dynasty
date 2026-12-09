@@ -700,6 +700,11 @@ def assign_shortage(sid: int, bed_code: str, actor: str = "Комендант") 
         created = apply_plan(s, pl)
         st = created[ps.id]
         sh.status = "resolved"
+        # N10: у человека не остаётся открытой заявки на этот период (дубли того же периода тоже закрываются)
+        for other in s.query(Shortage).filter(Shortage.person_id == sh.person_id, Shortage.status == "open",
+                                              Shortage.id != sh.id, Shortage.date_from >= sh.date_from,
+                                              Shortage.date_to <= sh.date_to):
+            other.status = "resolved"
         _after_assign(s, sh, st, "manual")
         s.add(AuditLog(actor=actor, action="assign", person_id=sh.person_id, old_bed=None, new_bed=bed_code,
                        details=f"{req.full_name} ({req.ext_id}), {fmt(sh.date_from)}–{fmt(sh.date_to)}"

@@ -98,7 +98,7 @@ export default {
         { title: 'Таб. № / ID', render: (s) => el('span', { class: 'mono-code' }, s.ext_id || '') },
         { title: 'Лагерь, смена', render: (s) => el('span', null, s.camp || '—', s.shift ? el('span', { class: 'cell-sub' }, `${s.shift} смена`) : null) },
         { title: 'Период', render: (s) => el('span', { class: 'nowrap' }, fmtPeriod(s.date_from, s.date_to)) },
-        { title: 'Причина', render: (s) => el('div', { style: { maxWidth: '420px' } }, s.reason || el('span', { class: 'faint' }, 'Причина не указана')) },
+        { title: 'Причина (при подборе)', render: (s) => el('div', { style: { maxWidth: '420px' } }, s.reason || el('span', { class: 'faint' }, 'Причина не указана')) },
         { title: '', render: (s) => button('Подобрать', { kind: 'primary', size: 'sm', onClick: () => pick(s) }) },
       ], rows, { emptyText: state.search ? 'Никого не найдено' : 'Все люди из загруженных списков размещены' }));
     };
@@ -107,7 +107,7 @@ export default {
       pickBedModal({
         title: `Подбор койки: ${s.full_name || s.ext_id}`,
         sub: [idLabel(pk(s), s.ext_id), s.camp, s.shift ? `${s.shift} смена` : '', fmtPeriod(s.date_from, s.date_to)].filter(Boolean).join(' · '),
-        intro: 'Показаны койки, доступные на весь срок, в том числе вне профиля корпуса. Перед назначением сервер повторно проверяет правила.',
+        intro: 'Варианты рассчитаны заново по текущим назначениям: койки, доступные на весь срок, в том числе вне профиля корпуса. Причина в списке — оценка на момент подбора. Перед назначением сервер повторно проверяет правила.',
         load: () => housing.get(`/shortages/${encodeURIComponent(s.id)}/options`),
         confirm: (bed) => housing.post(`/shortages/${encodeURIComponent(s.id)}/assign`, { bed_code: bed }),
         confirmLabel: 'Подтвердить назначение',
@@ -244,16 +244,17 @@ function adviceView(res) {
     el('div', { class: 'label-caps' }, 'Ответ'),
     el('div', { class: 'adv-answer__text' }, res.message || '—'),
     el('div', { class: 'row', style: { gap: '8px' } },
-      res.status === 'ok' || res.status === 'infeasible'
-        ? el('span', { class: `badge ${res.minimum_proven ? 'badge-ok' : 'badge-wait'}` },
-          res.status === 'ok'
-            ? (res.minimum_proven ? 'Минимум доказан' : 'Минимум не доказан')
-            : (res.minimum_proven ? 'Невозможность доказана' : 'Невозможность не доказана'))
-        : el('span', { class: 'badge badge-wait' }, 'Минимум не доказан'),
+      el('span', { class: `badge ${res.minimum_proven ? 'badge-ok' : 'badge-wait'}`, 'data-minimum': '' }, res.minimum_label || (
+        res.status === 'ok'
+          ? (res.minimum_proven ? 'Минимум доказан' : 'Минимум не доказан')
+          : res.status === 'infeasible'
+            ? (res.minimum_proven ? 'Невозможность доказана' : 'Невозможность не доказана')
+            : 'Минимум не доказан')),
       res.status === 'ok' && (res.moves || []).length + (res.placements || []).length
         ? el('span', { class: `badge ${res.verified ? 'badge-ok' : 'badge-bad'}` }, res.verified ? 'Вариант проверен правилами' : 'Вариант не прошёл проверку')
         : null,
-      res.max_k ? el('span', { class: 'hint' }, `Перебор до ${res.max_k} ${plural(res.max_k, ['освобождаемой койки', 'освобождаемых коек', 'освобождаемых коек'])} на лагерь`) : null)));
+      res.max_k ? el('span', { class: 'hint' }, `Перебор до ${res.max_k} ${plural(res.max_k, ['освобождаемой койки', 'освобождаемых коек', 'освобождаемых коек'])} на лагерь`
+        + (res.time_limit ? `, бюджет ${String(res.time_limit).replace('.', ',')} с` : '')) : null)));
 
   blocks.push(el('div', { class: 'hint' },
     'Подсказка ничего не меняет: проживания, закрепления и записи нехватки остаются прежними, пока комендант не примет решение. '

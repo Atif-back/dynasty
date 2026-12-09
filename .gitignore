@@ -1,6 +1,8 @@
-﻿var/
+var/
 __pycache__/
 *.pyc
 .venv/
 *.zip
 release/
+# ZIP комплекта для GitHub Releases (tools/build_release.py)
+dist/

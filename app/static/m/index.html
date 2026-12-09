@@ -6,6 +6,10 @@
   <meta name="theme-color" content="#FCB018">
   <title>Джеруй — спорт</title>
   <link rel="icon" href="/ds/assets/favicon-color.svg" type="image/svg+xml">
+  <link rel="manifest" href="/m/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/m/icons/icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/ds/colors_and_type.css">
   <link rel="stylesheet" href="/m/m.css">
@@ -17,6 +21,7 @@
       <span class="m-user-name" id="userName"></span>
       <button class="m-link" id="logoutBtn" type="button">Выйти</button>
     </div>
+    <div class="m-clock" id="clockNote" hidden></div>
   </header>
 
   <nav class="m-tabs" id="tabs" hidden></nav>
@@ -28,5 +33,12 @@
   <div class="m-toast" id="toast" role="status" hidden></div>
 
   <script src="/m/app.js"></script>
+  <script>
+    // F12: установка как приложения и офлайн-кэш статики. Service worker работает на https и на localhost;
+    // по IP-адресу лагеря без https браузер его не регистрирует — тогда сервис открывается как обычная страница.
+    if ("serviceWorker" in navigator && window.isSecureContext) {
+      navigator.serviceWorker.register("/m/sw.js", { scope: "/m/" }).catch(function () { /* без офлайн-кэша */ });
+    }
+  </script>
 </body>
 </html>

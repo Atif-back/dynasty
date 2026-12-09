@@ -30,13 +30,17 @@ ROTA_DAYS_OFF = 15
 SEED_DATE = "2026-12-10"
 
 def today():
-    """«Сегодня» приложения. JERUY_TODAY=ГГГГ-ММ-ДД фиксирует дату для показа и тестов;
-    иначе — системная дата, но не раньше даты исходных данных."""
-    from datetime import date
-    forced = os.environ.get("JERUY_TODAY")
-    if forced:
-        return date.fromisoformat(forced)
-    return max(date.today(), date.fromisoformat(SEED_DATE))
+    """«Сегодня» приложения — обёртка над app.clock.today() (оставлена для совместимости).
+    Порядок: JERUY_TODAY / JERUY_NOW → время показа (var/clock.json, PUT /api/clock) →
+    системная дата, но не раньше даты исходных данных."""
+    from .clock import today as _today
+    return _today()
+
+
+def now():
+    """«Сейчас» приложения (местное время лагеря) — см. app.clock.now()."""
+    from .clock import now as _now
+    return _now()
 
 
 # Гости и подрядчики (Приложение 1 кейса).

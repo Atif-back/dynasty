@@ -34,14 +34,21 @@
     return "мест";
   }
 
+  // Токен вкладки (sessionStorage) важнее общей cookie: вахтовик и инструктор в двух окнах одного браузера
+  // остаются каждый под своим входом. Без токена — cookie «session».
+  function tabToken() { try { return sessionStorage.getItem("jeruy.token"); } catch (e) { return null; } }
+  function dropTabToken() { try { sessionStorage.removeItem("jeruy.token"); } catch (e) { /* нет */ } }
+
   function api(method, url, body) {
     var opt = { method: method, headers: {}, credentials: "same-origin" };
+    var tok = tabToken();
+    if (tok) opt.headers.Authorization = "Bearer " + tok;
     if (body !== undefined) { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
     return fetch(url, opt).then(function (r) {
       return r.text().then(function (t) {
         var data = null;
         try { data = t ? JSON.parse(t) : null; } catch (e) { data = null; }
-        if (r.status === 401) { location.href = "/"; throw { status: 401, detail: "Войдите в систему" }; }
+        if (r.status === 401) { dropTabToken(); location.href = "/"; throw { status: 401, detail: "Войдите в систему" }; }
         if (!r.ok) {
           var d = data && data.detail;
           if (Array.isArray(d)) d = "Проверьте введённые данные";
@@ -107,7 +114,9 @@
     var zero = it.remaining <= 0;
     var tags = [];
     if (mine) tags.push('<span class="m-tag is-norma">Вы записаны</span>');
-    if (it.by_schedule && (mine || it.can_book || ctx === "my")) tags.push('<span class="m-tag is-schedule">по графику</span>');
+    // V03: пометка «по графику» видна у любого решения, рассчитанного по графику 15/15
+    // (в тексте причины V05/V06 она уже есть — второй раз не дублируем).
+    if (it.by_schedule && String(it.reason || "").indexOf("по графику") < 0) tags.push('<span class="m-tag is-schedule">по графику</span>');
     if (ctx === "my" && it.attended) tags.push('<span class="m-tag is-norma">Пришёл</span>');
     var html = '<article class="m-card' + (mine || ctx === "my" ? " is-mine" : "") + '">' +
       '<div class="m-card-top"><div style="min-width:0">' +
@@ -225,7 +234,54 @@
   }
 
   // ---------------------------------------------------------------- инструктор
-  var INSTR_TABS = [["slots", "Мои занятия"]];
+  var INSTR_TABS = [["slots", "Мои занятия"], ["stats", "Статистика"]];
+
+  // F11: статистика по лагерю и часу — лимит, записано, пришло.
+  function renderStats() {
+    setTabs(INSTR_TABS, "stats");
+    loading();
+    var q = "/api/sport/instructor/stats?date=" + encodeURIComponent(state.statDate || "") +
+      (state.statCamp ? "&camp_id=" + state.statCamp : "") +
+      (state.statHour !== undefined && state.statHour !== "" ? "&hour=" + state.statHour : "");
+    api("GET", q).then(function (s) {
+      state.statDate = s.date;
+      state.statCamp = s.camp.id;
+      if (!state.today) state.today = s.date;
+      var hourOpts = '<option value="">Все часы</option>' + s.hours.map(function (h) {
+        var l = String(h).padStart(2, "0");
+        return '<option value="' + h + '"' + (s.hour === h ? " selected" : "") + ">" + l + ":00–" + String(h + 1).padStart(2, "0") + ":00</option>";
+      }).join("");
+      var html = '<section class="m-section"><span class="m-label">Инструктор</span><h1 class="m-title">Статистика</h1>' +
+        '<div class="m-filters">' +
+        '<label class="m-field"><span class="m-field-label">Лагерь</span><select id="statCamp">' + s.camps.map(function (c) {
+          return '<option value="' + c.id + '"' + (c.id === s.camp.id ? " selected" : "") + ">" + esc(c.name) + "</option>";
+        }).join("") + "</select></label>" +
+        '<label class="m-field"><span class="m-field-label">Час</span><select id="statHour">' + hourOpts + "</select></label></div>" +
+        dateControl(s.date) +
+        '<p class="m-date-caption">' + esc(s.weekday) + ", " + esc(ru(s.date)) + "</p>" +
+        '<div class="m-stats">' +
+        '<div class="m-stat"><span class="m-stat-num">' + s.totals.booked + '</span><span class="m-stat-label">записано из ' + s.totals.capacity + "</span></div>" +
+        '<div class="m-stat"><span class="m-stat-num">' + s.totals.attended + '</span><span class="m-stat-label">пришли</span></div>' +
+        '<div class="m-stat"><span class="m-stat-num">' + s.totals.empty + " / " + s.totals.full + '</span><span class="m-stat-label">пустых / полных</span></div>' +
+        "</div></section>";
+      if (!s.items.length) {
+        html += '<div class="m-empty"><p class="m-muted">В выбранное время занятий нет</p></div>';
+      } else {
+        html += '<ul class="m-people">' + s.items.map(function (it) {
+          var tag = it.status === "full" ? '<span class="m-tag is-norma">Мест нет</span>'
+            : (it.status === "empty" ? '<span class="m-tag is-gray">Никто не записан</span>' : "");
+          return '<li class="m-person"><div style="min-width:0"><div class="m-person-name">' + esc(it.facility) +
+            " · " + esc(it.start) + "–" + esc(it.end) + '</div><div class="m-person-meta">' + esc(it.kind) + " · " + esc(it.instructor) +
+            "</div>" + (tag ? '<div class="m-tags">' + tag + "</div>" : "") + "</div>" +
+            '<div class="m-stat-mini"><b>' + it.booked + "</b> из " + it.capacity + "<br>пришли <b>" + it.attended + "</b></div></li>";
+        }).join("") + "</ul>";
+      }
+      view.innerHTML = html;
+      bindDate(function (v) { state.statDate = v; renderStats(); });
+      document.getElementById("statCamp").addEventListener("change", function (e) { state.statCamp = e.target.value; state.statHour = ""; renderStats(); });
+      document.getElementById("statHour").addEventListener("change", function (e) { state.statHour = e.target.value; renderStats(); });
+    }).catch(showError);
+  }
 
   function renderSlots() {
     setTabs(INSTR_TABS, "slots");
@@ -300,13 +356,28 @@
     if (user.role === "instructor") {
       var m = /^session\/(\d+)\/(\d{4}-\d{2}-\d{2})$/.exec(h);
       if (m) return renderSession(m[1], m[2]);
+      if (h === "stats") return renderStats();
       return renderSlots();
     }
   }
 
   document.getElementById("logoutBtn").addEventListener("click", function () {
-    api("POST", "/api/logout").then(function () { location.href = "/"; }, function () { location.href = "/"; });
+    api("POST", "/api/logout").then(function () { dropTabToken(); location.href = "/"; },
+      function () { dropTabToken(); location.href = "/"; });
   });
+
+  // Время показа — мелко в шапке, если «сейчас» задано не часами сервера.
+  function showClock() {
+    var node = document.getElementById("clockNote");
+    if (!node) return;
+    fetch("/api/clock", { credentials: "omit" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+      if (!c || c.source === "real") { node.hidden = true; return; }
+      node.textContent = "Время показа: " + ruDT(c.now);
+      node.hidden = false;
+    }, function () { /* офлайн — без времени показа */ });
+  }
+  showClock();
+  window.addEventListener("hashchange", showClock);
 
   api("GET", "/api/me").then(function (u) {
     user = u;

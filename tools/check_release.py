@@ -1,12 +1,14 @@
 """Проверка комплекта релиза фактом (P03, P05, P06).
 
     python tools/check_release.py [каталог_релиза] [--port N] [--inherit-env] [--keep-db] [--no-tests]
+                                  [--archive ZIP_ОРГАНИЗАТОРОВ]
 
 1. start.cmd --check в чистом окружении (PATH только C:\\Windows\\System32, без PYTHONPATH/PYTHONHOME/
    VIRTUAL_ENV): какой интерпретатор и откуда грузятся пакеты.
 2. start.cmd на свободном порту: /api/health, вход комендантом, загрузка книги Вахта_2026-12-12.xlsx,
    подбор, сохранение, № 1003 → П1-201-2; остановка, повторный запуск — назначение на месте (P03).
-3. runtime\\python.exe tests.py --quick из каталога релиза в том же чистом окружении.
+3. runtime\\python.exe tests.py --quick из каталога релиза в том же чистом окружении
+   (с --archive ZIP — полный прогон tests.py --archive ZIP).
 4. Размер комплекта.
 
 Внимание: каталог var\\ релиза удаляется до и после проверки (кроме --keep-db).
@@ -130,7 +132,8 @@ def start(rel: Path, env: dict, log: Path):
 
 
 def server_exe(cmd_pid: int) -> str:
-    ps = (f"Get-CimInstance Win32_Process -Filter 'ParentProcessId={cmd_pid}' | "
+    ps = ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
+          f"Get-CimInstance Win32_Process -Filter 'ParentProcessId={cmd_pid}' | "
           "Where-Object {$_.Name -like 'python*'} | Select-Object -ExpandProperty ExecutablePath")
     try:
         out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, timeout=60)
@@ -165,7 +168,9 @@ def dir_size(p: Path) -> tuple[int, int]:
 
 
 def main() -> int:
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    argv = sys.argv[1:]
+    valued = {i + 1 for i, a in enumerate(argv) if a in ("--port", "--archive")}
+    args = [a for i, a in enumerate(argv) if not a.startswith("--") and i not in valued]
     rel = Path(args[0] if args else Path(__file__).resolve().parent.parent / "release").resolve()
     port = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else free_port()
     inherit = "--inherit-env" in sys.argv
@@ -262,17 +267,20 @@ def main() -> int:
         stop(p)
 
     if "--no-tests" not in sys.argv:
-        print("\n4. tests.py --quick из каталога релиза")
+        archive = sys.argv[sys.argv.index("--archive") + 1] if "--archive" in sys.argv else None
+        targs = ["--archive", str(Path(archive).resolve())] if archive else ["--quick"]
+        print(f"\n4. tests.py {' '.join(targs)} из каталога релиза")
         py = str(rel / "runtime" / "python.exe") if has_rt else (shutil.which("python", path=env["PATH"]) or "python")
         t0 = time.time()
-        out = subprocess.run([py, "tests.py", "--quick"], cwd=str(rel), env=env, capture_output=True,
+        out = subprocess.run([py, "tests.py", *targs], cwd=str(rel), env=env, capture_output=True,
                              stdin=subprocess.DEVNULL)
         text = out.stdout.decode("utf-8", "replace") + out.stderr.decode("utf-8", "replace")
         tail = text.splitlines()
-        for ln in tail[:3] + ["    ..."] + tail[-9:]:
+        for ln in tail[:3] + ["    ..."] + tail[-14:]:
             print(f"    | {ln}")
-        ok(f"tests.py --quick: код возврата 0 ({time.time() - t0:.0f} с)", out.returncode == 0, str(out.returncode))
-        (logdir / "tests_quick.log").write_text(text, encoding="utf-8")
+        ok(f"tests.py {targs[0]}: код возврата 0 ({time.time() - t0:.0f} с)", out.returncode == 0,
+           str(out.returncode))
+        (logdir / "tests.log").write_text(text, encoding="utf-8")
 
     if "--keep-db" not in sys.argv:
         shutil.rmtree(rel / "var", ignore_errors=True)

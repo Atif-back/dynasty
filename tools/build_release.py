@@ -1,8 +1,11 @@
 """Сборка автономного комплекта релиза без сети (P05, P06, P10).
 
     python tools/build_release.py [--out release] [--runtime ПУТЬ_К_CPYTHON_3.11] [--site-packages ПУТЬ]
+                                  [--zip dist/jeruy-release-win64.zip | --no-zip]
 
 Ничего не скачивает: копирует то, что уже есть на машине.
+Кроме каталога комплекта собирает ZIP для страницы Releases на GitHub (по умолчанию
+dist/jeruy-release-win64.zip; внутри одна папка release/ со start.cmd) и печатает его размер и SHA-256.
 - runtime/ — копия CPython 3.11 (по умолчанию C:\\Users\\user\\AppData\\Local\\Programs\\Python\\Python311)
   без Doc, tcl, Tools, include, libs, Scripts, тестов, tkinter/idle, pip/setuptools и __pycache__;
 - vendor/  — только нужные пакеты из site-packages интерпретатора `python` из PATH
@@ -11,16 +14,21 @@
 Проверка собранного комплекта: python tools/check_release.py release
 """
 import argparse
+import hashlib
 import os
 import re
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_RUNTIME = Path(os.environ.get("JERUY_RUNTIME_SRC",
-                                      r"C:\Users\user\AppData\Local\Programs\Python\Python311"))
+_DEV_RUNTIME = Path(r"C:\Users\user\AppData\Local\Programs\Python\Python311")
+# Источник runtime/: JERUY_RUNTIME_SRC, иначе Python 3.11 машины разработки, иначе базовый каталог
+# текущего интерпретатора (если это 3.11; для venv — каталог, из которого venv создан).
+DEFAULT_RUNTIME = Path(os.environ.get("JERUY_RUNTIME_SRC") or (
+    _DEV_RUNTIME if (_DEV_RUNTIME / "python.exe").exists() else sys.base_prefix))
 
 # (модули верхнего уровня, имя дистрибутива для *.dist-info, обязателен)
 VENDOR = [
@@ -46,6 +54,10 @@ VENDOR = [
     (["psycopg"], "psycopg", False),
     (["psycopg_binary", "psycopg_binary.libs"], "psycopg_binary", False),
     (["tzdata"], "tzdata", False),          # часовые пояса для psycopg на Windows
+    # fastapi.testclient для самопроверок модулей (tests.py, полный прогон)
+    (["httpx"], "httpx", True),
+    (["httpcore"], "httpcore", True),
+    (["certifi"], "certifi", True),
 ]
 
 RUNTIME_SKIP_TOP = {"doc", "tcl", "tools", "include", "libs", "scripts", "news.txt"}
@@ -129,11 +141,41 @@ def dir_size(p: Path) -> int:
     return sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
 
 
+def make_zip(out: Path, zpath: Path, root_name: str = "release") -> tuple[int, int, str]:
+    """ZIP комплекта для страницы Releases: внутри одна корневая папка root_name/ со start.cmd.
+    Имена с кириллицей пишутся в UTF-8 с флагом 0x800 (его понимают Проводник Windows 10/11 и Expand-Archive).
+    var/ (рабочая база) и __pycache__ в архив не попадают."""
+    zpath.parent.mkdir(parents=True, exist_ok=True)
+    tmp = zpath.with_suffix(".zip.part")
+    files = 0
+    with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+        for dirpath, dirnames, filenames in os.walk(out):
+            rel_dir = Path(dirpath).relative_to(out)
+            dirnames[:] = sorted(d for d in dirnames
+                                 if d != "__pycache__" and not (rel_dir == Path(".") and d == "var"))
+            for fn in sorted(filenames):
+                if fn.endswith(".pyc"):
+                    continue
+                src = Path(dirpath) / fn
+                arc = "/".join((root_name,) + (rel_dir / fn).parts)
+                zf.write(src, arc)
+                files += 1
+    tmp.replace(zpath)
+    h = hashlib.sha256()
+    with open(zpath, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return zpath.stat().st_size, files, h.hexdigest()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "release"))
     ap.add_argument("--runtime", default=str(DEFAULT_RUNTIME))
     ap.add_argument("--site-packages", default=None)
+    ap.add_argument("--zip", default=str(ROOT / "dist" / "jeruy-release-win64.zip"),
+                    help="куда положить ZIP комплекта для GitHub Releases")
+    ap.add_argument("--no-zip", action="store_true", help="не собирать ZIP")
     a = ap.parse_args()
     out, rt = Path(a.out).resolve(), Path(a.runtime)
     site = Path(a.site_packages) if a.site_packages else site_packages_of_path_python()
@@ -173,6 +215,12 @@ def main() -> int:
     for sub in ("runtime", "vendor", "app", "data"):
         print(f"  {sub:8} {dir_size(out / sub) / 1024 / 1024:7.1f} МБ")
     print(f"  всего    {total / 1024 / 1024:7.1f} МБ")
+    if not a.no_zip:
+        zpath = Path(a.zip).resolve()
+        print(f"\nZIP для GitHub Releases: {zpath} ...")
+        size, files, digest = make_zip(out, zpath)
+        print(f"  {size / 1024 / 1024:.1f} МБ, файлов {files}, корневая папка release/")
+        print(f"  SHA-256: {digest}")
     print("Проверка: python tools/check_release.py " + str(out))
     return 0
 

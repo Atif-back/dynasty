@@ -5,7 +5,26 @@
 Экраны: `/m/` (`app/static/m/index.html`, `app.js`, `m.css`).
 
 Даты — `YYYY-MM-DD`, время — `HH:MM`, местное время лагеря. Ошибки — `{"detail": "причина"}`.
-«Сейчас» — `config.today()` + часы сервера; `JERUY_NOW=ГГГГ-ММ-ДДTЧЧ:ММ` фиксирует момент для тестов.
+«Сейчас» и «сегодня» — единый источник `app/clock.py` (`clock.now()`, `clock.today()`; `config.today()` — обёртка):
+1) `JERUY_NOW=ГГГГ-ММ-ДДTЧЧ:ММ` / `JERUY_TODAY=ГГГГ-ММ-ДД` (тесты); 2) время показа, сохранённое комендантом
+(`var/clock.json`, путь меняется `JERUY_CLOCK_FILE`; часы стоят на заданной минуте); 3) часы сервера, не раньше 10.12.2026.
+
+Время показа — префикс `/api`:
+
+| Метод | Путь | Роль | Назначение → ответ |
+|---|---|---|---|
+| GET | `/api/clock` | без входа | `{now, today, source: env\|show\|real, show, fixed, min}` |
+| PUT | `/api/clock` `{now: "2026-12-10T09:00"}` | commandant | установить время показа → то же; неверный формат или раньше 10.12.2026 — 422 |
+| DELETE | `/api/clock` | commandant | сбросить к часам сервера → то же |
+
+Пример (PowerShell, сервер на :8000):
+```
+$t = (Invoke-RestMethod -Method Post http://localhost:8000/api/login -ContentType 'application/json' -Body '{"role":"commandant"}').token
+Invoke-RestMethod -Method Put http://localhost:8000/api/clock -Headers @{Authorization="Bearer $t"} -ContentType 'application/json' -Body '{"now":"2026-12-10T09:00"}'
+```
+Или на экране входа: «Время: … · Изменить» → «10.12.2026 09:00».
+
+Эндпоинты записи на спорт — префикс `/api/sport`:
 
 | Метод | Путь | Роль | Назначение → ответ |
 |---|---|---|---|
@@ -17,6 +36,7 @@
 | GET | `/instructor/slots` | instructor | T01 → `{instructor, today, facilities:[{id, name, camp, capacity, slots:[Slot + next_dates]}]}` |
 | GET | `/instructor/session?slot_id=&date=` | instructor | T02, T04 → `Slot + {date, booked, remaining, attended_count, participants:[{booking_id, ext_id, full_name, attended, by_schedule}]}` |
 | POST | `/instructor/bookings/{id}/attended` `{attended: bool}` | instructor | T03, T05 → `{booking_id, attended}`; места не меняются |
+| GET | `/instructor/stats?camp_id=&date=&hour=` | instructor, commandant | F11 → `{camp, camps, date, weekday, hour, hours, items:[Slot + {date, booked, attended, remaining, status: empty\|full\|""}], totals}`; `hour` — занятия, задевающие час `[hour:00, hour+1:00)` |
 | GET | `/camps` | любая | V07 → `[{id, name, arrival_time, departure_time}]` |
 | PUT | `/camps/{id}` `{arrival_time?, departure_time?}` | commandant | V07 → `{id, name, arrival_time, departure_time}`; неверный формат — 422 |
 
@@ -35,7 +55,7 @@ items:[Slot + {date, booked, remaining, my_booking_id|null, can_book, code, reas
 |---|---|---|
 | `camp` | Занятие другого лагеря (S12) | 403 |
 | `already` | Вы уже записаны на это занятие (S06) | 409 |
-| `past` | Занятие уже началось | 409 |
+| `past` | Занятие уже началось / Занятие уже прошло | 409 |
 | `V04` | Нет данных о вахте | 409 |
 | `V02` | Нет подтверждённого заселения на эту дату | 409 |
 | `V05` | Вы на вахте с ДД.ММ[ (по графику)]. Запись откроется с началом вахты | 409 |

@@ -393,17 +393,58 @@ def run_api():
     check("Счётчики SportSession совпадают с числом записей", not bad and orphans == 0,
           f"сеансов {db.scalar(select(func.count()).select_from(SportSession))}, расхождений {len(bad)} {bad[:3]}")
 
+    # F11: статистика по лагерю и часу
+    r = c.get(f"/api/sport/instructor/stats?camp_id={camp1}&date={FRI}&hour=21", headers=hi)
+    st = r.json() if r.status_code == 200 else {}
+    vrow = next((i for i in st.get("items", []) if i["slot_id"] == volley.id), None)
+    check("F11 статистика «Пионерский», 11.12, 21:00: волейбол — лимит 14, записано 13, пришло 0",
+          vrow is not None and vrow["capacity"] == 14 and vrow["booked"] == 13 and vrow["attended"] == 0
+          and all(i["camp_id"] == camp1 for i in st["items"]), str(vrow and {k: vrow[k] for k in ("booked", "attended", "status")}))
+    r = c.get(f"/api/sport/instructor/stats?camp_id={camp1}&date={FRI}", headers=hdr(elig[0]))
+    check("F11 статистика недоступна вахтовику", r.status_code == 403)
+
+    # Время показа: при JERUY_TODAY/JERUY_NOW они важнее сохранённого времени показа
+    from .. import clock
+    os.environ["JERUY_CLOCK_FILE"] = str(clock.config.ROOT / "var" / "sport_selfcheck_clock.json")
+    hc = hdr_role("commandant")
+    r0 = c.get("/api/clock")
+    r1 = c.put("/api/clock", json={"now": "2026-12-11T18:30"}, headers=hdr(elig[0]))
+    r2 = c.put("/api/clock", json={"now": "2026-12-11T18:30"}, headers=hc)
+    r3 = c.get("/api/sport/now", headers=hdr(elig[0]))
+    check("Время показа: GET без входа, PUT только комендант, переменные окружения важнее",
+          r0.status_code == 200 and r1.status_code == 403 and r2.status_code == 200
+          and r2.json()["show"] == "2026-12-11T18:30" and r3.json()["now"] == "2026-12-10T09:00" and r3.json()["source"] == "env",
+          f"{r0.status_code} {r1.status_code} {r2.status_code} {r3.json()}")
+    saved = {k: os.environ.pop(k) for k in ("JERUY_TODAY", "JERUY_NOW")}
+    try:
+        n1 = c.get("/api/clock").json()
+        s1 = c.get("/api/sport/schedule", headers=hdr(elig[0])).json()
+        r4 = c.delete("/api/clock", headers=hc)
+        n2 = c.get("/api/clock").json()
+    finally:
+        os.environ.update(saved)
+        clock.clear_show_time()
+    check("Время показа без переменных окружения: «сейчас» = 11.12 18:30, расписание на 11.12; DELETE — часы сервера",
+          n1["source"] == "show" and n1["now"] == "2026-12-11T18:30" and s1["date"] == FRI and s1["now"] == "2026-12-11T18:30"
+          and r4.status_code == 200 and n2["source"] == "real", f"{n1['now']} {s1['date']} {n2['source']}")
+    os.environ.pop("JERUY_CLOCK_FILE", None)
+
     # Экраны
     r0 = c.get("/api/me")
     check("GET /api/me без входа — 401 (экран отправит на /)", r0.status_code == 401)
     pages = {u: c.get(u) for u in ("/m/", "/m/index.html", "/m/m.css", "/m/app.js", "/ds/colors_and_type.css",
-                                   "/ds/assets/logo-color-black.svg")}
+                                   "/ds/assets/logo-color-black.svg", "/m/manifest.webmanifest", "/m/sw.js",
+                                   "/m/icons/icon-192.png", "/m/icons/icon-512.png")}
     check("Экраны /m/ и статика отдаются сервером", all(r.status_code == 200 for r in pages.values()),
           ", ".join(f"{u}:{r.status_code}" for u, r in pages.items()))
     html = pages["/m/index.html"].text
     check("Страница подключает /css/fonts.css, /ds/colors_and_type.css, m.css и логотип из /ds/assets",
           all(x in html for x in ("/css/fonts.css", "/ds/colors_and_type.css", "/m/m.css", "/ds/assets/logo-")))
-    js = pages["/m/app.js"].text + pages["/m/m.css"].text + html
+    js = (pages["/m/app.js"].text + pages["/m/m.css"].text + html + pages["/m/manifest.webmanifest"].text
+          + pages["/m/sw.js"].text)
+    check("F12 PWA: manifest (start_url /m/) и service worker подключены",
+          '"start_url": "/m/"' in pages["/m/manifest.webmanifest"].text and "/m/manifest.webmanifest" in html
+          and "/m/sw.js" in html)
     check("Нет внешних ссылок (CDN) в экранах", "http://" not in js and "https://" not in js)
     db.close()
 

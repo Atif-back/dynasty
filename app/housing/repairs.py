@@ -22,7 +22,7 @@ from .. import config
 from ..db import tx
 from ..models import AuditLog, BedPin, GuestBooking, Person, RepairPlan, Room, RoomRepair, Shortage, Stay
 from .audit import run_audit
-from .engine import METHOD_LABEL, Planner, fmt, natkey, overlaps
+from .engine import METHOD_LABEL, Planner, fmt, natkey, oop_phrase, overlaps
 from .service import ApiError
 
 STATUS_LABEL = {"draft": "Черновик", "applied": "Применён", "rolled_back": "Откачен"}
@@ -266,7 +266,7 @@ def _shortage_reason(pl: Planner, unit: dict, room_code: str, d1: date, d2: date
         where = (f"на женском этаже {prof.building}" if prof and prof.female else f"в {prof.building}") \
             if prof and prof.building else "в профильном корпусе"
         why = f"{where} нет незакреплённой койки, свободной для пары с {fmt(d1)}"
-    tail = f". Вне профиля допустимо {n_oop} — только по решению коменданта" if n_oop else ""
+    tail = f". {oop_phrase(n_oop)}" if n_oop else ""
     return f"{head}. {why[:1].upper() + why[1:]}{tail}"
 
 

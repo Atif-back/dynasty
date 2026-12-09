@@ -37,6 +37,7 @@ MAX_K = 3
 TIME_LIMIT = 4.0          # секунд на весь поиск
 NODE_LIMIT = 20000        # узлов поиска с возвратом на один набор
 OOP_LABEL = "Вне профиля"
+MIN_PROVEN, MIN_NOT_PROVEN = "Минимум доказан", "Минимум не доказан"     # N05, стр. 7 ТЗ второго дня
 SHIFT_LABEL = {"Дневная": "дневная смена", "Ночная": "ночная смена"}
 
 
@@ -62,6 +63,13 @@ def _iso(d):
 
 def beds_phrase(n: int) -> str:
     return f"{n} {plural(n, 'койку', 'койки', 'коек')}"
+
+
+def _secs(t: float) -> str:
+    n = int(t) if float(t).is_integer() else None
+    if n is None:
+        return f"{str(round(t, 1)).replace('.', ',')} с"
+    return f"{n} с"
 
 
 def places_phrase(n: int) -> str:
@@ -477,7 +485,8 @@ def advise(s: Session, shortage_ids: list[int] | None = None, max_k: int = MAX_K
     base = {"today": _iso(today), "requests": req_json, "placements": [], "moves": [], "freed_beds": [],
             "deficit": [], "max_k": max_k}
     if not reqs:
-        return {**base, "status": "ok", "beds_to_free": 0, "minimum_proven": True,
+        return {**base, "status": "ok", "beds_to_free": 0, "minimum_proven": True, "minimum_label": MIN_PROVEN,
+                "time_limit": time_limit,
                 "message": "Список нехватки пуст: освобождать ничего не нужно", "verified": True,
                 "verification": None, "camps": [], "elapsed_ms": int((time.monotonic() - t0) * 1000)}
 
@@ -559,18 +568,27 @@ def advise(s: Session, shortage_ids: list[int] | None = None, max_k: int = MAX_K
             if not proven_all:
                 msg += " (найденный вариант; меньшего не найдено, но перебор прерван по времени)"
     elif "not_found" in statuses and "infeasible" not in statuses:
-        status = "not_found"
-        msg = (f"Полный план не найден в пределах {max_k} "
-               f"{plural(max_k, 'освобождаемой койки', 'освобождаемых коек', 'освобождаемых коек')} на лагерь. "
-               f"Это не доказывает, что плана нет: перебор ограничен")
+        status = "not_found"   # N08
+        msg = (f"В пределах перебора план не найден (до {max_k} "
+               f"{plural(max_k, 'освобождаемой койки', 'освобождаемых коек', 'освобождаемых коек')} на лагерь, "
+               f"бюджет {_secs(time_limit)}). Это не доказывает, что плана нет: можно ли разместить всех, "
+               f"не установлено")
     else:
         status = "infeasible"
         msg = "Текущими переселениями разместить всех нельзя"
     if status != "ok":
         placements, moves, freed = [], [], []
         verified, verification = False, None
+    minimum_proven = proven_all if status == "ok" else (status == "infeasible" and proven_all)
+    # N05: «Минимум доказан» — только если все меньшие варианты в модели поиска проверены полностью
+    if status == "ok":
+        minimum_label = MIN_PROVEN if minimum_proven else MIN_NOT_PROVEN
+    elif status == "infeasible":
+        minimum_label = "Невозможность доказана" if minimum_proven else "Невозможность не доказана"
+    else:
+        minimum_label = MIN_NOT_PROVEN
     return {**base, "status": status, "beds_to_free": total_k if status == "ok" else None,
-            "minimum_proven": proven_all if status == "ok" else (status == "infeasible" and proven_all),
+            "minimum_proven": minimum_proven, "minimum_label": minimum_label, "time_limit": time_limit,
             "message": msg, "placements": placements, "moves": moves, "freed_beds": freed, "deficit": deficit,
             "verified": verified, "verification": verification, "camps": camps_out,
             "how_to_apply": ("Сначала выполнить переселения (POST /api/housing/stays/{stay_id}/move "

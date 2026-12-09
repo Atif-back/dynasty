@@ -8,6 +8,15 @@
   <link rel="stylesheet" href="/ds/colors_and_type.css">
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/ui.css">
+  <style>
+    .clock-box { border-top: 1px solid var(--ui-line, #E5E5E5); padding-top: var(--sp-4); max-width: 480px; }
+    .clock-box summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--sp-3); cursor: pointer; list-style: none; font-size: var(--fs-body-sm); }
+    .clock-box summary::-webkit-details-marker { display: none; }
+    .clock-box__label { color: var(--corp-dark-gray); }
+    .clock-box__more { font-size: var(--fs-caption); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--corp-orange); }
+    .clock-box[open] .clock-box__more { display: none; }
+    .clock-box__form { display: flex; flex-direction: column; gap: var(--sp-3); margin-top: var(--sp-3); }
+  </style>
 </head>
 <body>
   <div class="login-page">
@@ -63,6 +72,23 @@
             <button class="btn btn-primary btn-lg" type="submit" id="login-submit">Войти</button>
           </div>
         </form>
+
+        <details class="clock-box" id="clock-box">
+          <summary><span class="clock-box__label" id="clock-label">Время показа: загрузка…</span><span class="clock-box__more">Изменить</span></summary>
+          <form class="clock-box__form" id="clock-form" novalidate>
+            <div class="field">
+              <label for="clock-input">Дата и время лагеря</label>
+              <input class="input" id="clock-input" type="datetime-local" step="60" min="2026-12-10T00:00" value="2026-12-10T09:00">
+            </div>
+            <div class="row">
+              <button class="btn btn-dark btn-sm" type="submit" id="clock-save">Установить</button>
+              <button class="btn btn-ghost btn-sm" type="button" id="clock-preset">10.12.2026 09:00</button>
+              <button class="btn btn-ghost btn-sm" type="button" id="clock-reset">Часы сервера</button>
+            </div>
+            <div class="hint" id="clock-hint">Время показа хранится на сервере и действует для всех пользователей: расписание, запись и отметки считаются от него. Изменение выполняется от имени коменданта.</div>
+            <div class="field-error" id="clock-error" role="alert" hidden></div>
+          </form>
+        </details>
       </section>
     </main>
 

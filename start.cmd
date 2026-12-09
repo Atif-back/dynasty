@@ -40,6 +40,9 @@ if /i "%~1"=="--check" (
 set "RC=%errorlevel%"
 if not "%RC%"=="0" (
     echo Server stopped with exit code %RC%.
+    echo If port %JERUY_PORT% is already in use, choose another one and start again:
+    echo   cmd:        set JERUY_PORT=8123  then  start.cmd
+    echo   PowerShell: $env:JERUY_PORT=8123; .\start.cmd
     pause
 )
 exit /b %RC%

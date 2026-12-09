@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from .. import auth
+from .. import auth, clock
 from ..db import get_db
 from . import service
 
@@ -49,7 +49,7 @@ class CampTimesIn(BaseModel):
 def get_now(_: dict = Depends(auth.current_user)):
     """«Сегодня» и текущее местное время лагеря (для экранов)."""
     n = service.now_local()
-    return {"today": n.date().isoformat(), "now": n.isoformat(timespec="minutes")}
+    return {"today": n.date().isoformat(), "now": n.isoformat(timespec="minutes"), "source": clock.source()}
 
 
 # ---------------------------------------------------------------- вахтовик
@@ -90,6 +90,13 @@ def get_participants(slot_id: int, date: str | None = Query(None), user: dict = 
 @router.post("/instructor/bookings/{booking_id}/attended")
 def post_attended(booking_id: int, body: AttendedIn, user: dict = Depends(instructor), db: Session = Depends(get_db)):
     return service.set_attended(db, user["name"], booking_id, body.attended)
+
+
+@router.get("/instructor/stats")
+def get_instructor_stats(camp_id: int | None = None, date: str | None = Query(None), hour: int | None = None,
+                         _: dict = Depends(auth.require("instructor", "commandant")), db: Session = Depends(get_db)):
+    """F11: статистика по лагерю и часу — лимит, записано, пришло по занятиям."""
+    return service.instructor_stats(db, camp_id, parse_day(date), hour)
 
 
 # ---------------------------------------------------------------- настройки лагеря (V07)

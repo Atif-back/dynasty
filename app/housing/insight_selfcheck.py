@@ -267,8 +267,12 @@ def t_advice_k2():
     with db.tx() as s:
         r1 = timed("подсказка (k=2, предел k=1)", adv.advise, s, ids, max_k=1)
     print_advice(r1)
-    ok("Предел k=1: «не найдено в пределах», минимум не объявлен доказанным",
-       r1["status"] == "not_found" and not r1["minimum_proven"] and "в пределах 1" in r1["message"], r1["message"])
+    ok("Предел k=1: «в пределах перебора план не найден» (N08), «Минимум не доказан»",
+       r1["status"] == "not_found" and not r1["minimum_proven"]
+       and r1["message"].startswith("В пределах перебора план не найден (до 1 освобождаемой койки на лагерь")
+       and r1["minimum_label"] == "Минимум не доказан", r1["message"])
+    ok("N05: при доказанном минимуме статус «Минимум доказан»", r["minimum_label"] == "Минимум доказан",
+       r["minimum_label"])
     ok("База не изменилась", snapshot() == before)
 
 

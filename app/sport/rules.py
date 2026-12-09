@@ -32,6 +32,7 @@ R_ALREADY = "Вы уже записаны на это занятие"           
 R_OVERLAP = "В это время у вас другое занятие"               # S13
 R_OTHER_CAMP = "Занятие другого лагеря"                      # S12
 R_PAST = "Занятие уже началось"
+R_ENDED = "Занятие уже прошло"
 R_NO_DATA = "Нет данных о вахте"                             # V04
 R_ABSENT = "Нет подтверждённого заселения на эту дату"       # V02
 R_OUTSIDE = "Занятие вне времени пребывания"                 # V08
@@ -175,7 +176,7 @@ def evaluate(c: Ctx) -> Decision:
         return Decision(False, "already", R_ALREADY)
     s0, s1 = at(c.day, c.start), at(c.day, c.end)
     if c.now is not None and s0 <= c.now:
-        return Decision(False, "past", R_PAST)
+        return Decision(False, "past", R_ENDED if s1 <= c.now else R_PAST)
 
     pr = presence(c.stays, c.day, c.horizon)
     if pr.kind == "nodata":

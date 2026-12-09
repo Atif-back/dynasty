@@ -7,16 +7,15 @@ rowcount = 0 → «Мест нет». Запись и счётчик меняю�
 """
 from __future__ import annotations
 
-import os
 import re
 from datetime import date, datetime, timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import config
+from .. import clock, config
 from ..models import Camp, ImportBatch, Person, SportBooking, SportFacility, SportSession, SportSlot, Stay
 from . import rules
 
@@ -26,12 +25,9 @@ TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
 def now_local() -> datetime:
-    """Текущее местное время лагеря. JERUY_NOW=ГГГГ-ММ-ДДTЧЧ:ММ фиксирует момент (тесты);
-    иначе — дата config.today() и текущее время часов сервера."""
-    forced = os.environ.get("JERUY_NOW")
-    if forced:
-        return datetime.fromisoformat(forced)
-    return datetime.combine(config.today(), datetime.now().time().replace(microsecond=0))
+    """Текущее местное время лагеря — единый источник app.clock.now():
+    JERUY_NOW / JERUY_TODAY → время показа (PUT /api/clock) → часы сервера (не раньше даты исходных данных)."""
+    return clock.now()
 
 
 def fail(status: int, detail: str):
@@ -311,6 +307,47 @@ def set_attended(db: Session, instructor: str, booking_id: int, attended: bool) 
         db.rollback()
         raise
     return {"booking_id": b.id, "attended": b.attended}
+
+
+def instructor_stats(db: Session, camp_id: int | None, day: date, hour: int | None) -> dict:
+    """F11: занятия лагеря на дату (и час) — лимит, записано, пришло; пустые и полностью занятые."""
+    camps_all = db.scalars(select(Camp).order_by(Camp.id)).all()
+    if camp_id is None and camps_all:
+        camp_id = camps_all[0].id
+    camp = db.get(Camp, camp_id) if camp_id is not None else None
+    if camp is None:
+        fail(404, "Лагерь не найден")
+    if hour is not None and not 0 <= hour <= 23:
+        fail(422, "Час указывается числом от 0 до 23")
+    rows = db.execute(select(SportSlot, SportFacility).join(SportFacility, SportFacility.id == SportSlot.facility_id)
+                      .where(SportFacility.camp_id == camp.id, SportSlot.weekday == day.weekday())
+                      .order_by(SportSlot.start, SportFacility.name)).all()
+    agg = {r[0]: (r[1], r[2] or 0) for r in db.execute(
+        select(SportBooking.slot_id, func.count(SportBooking.id),
+               func.sum(case((SportBooking.attended.is_(True), 1), else_=0)))
+        .where(SportBooking.day == day).group_by(SportBooking.slot_id)).all()}
+    hours: set[int] = set()
+    items = []
+    for slot, fac in rows:
+        s0, s1 = rules.at(day, slot.start), rules.at(day, slot.end)
+        if s1 <= s0:
+            s1 += timedelta(days=1)
+        covered = list(range(s0.hour, 24 if s1.date() > day else (s1.hour + (1 if s1.minute else 0))))
+        hours.update(covered)
+        if hour is not None and hour not in covered:
+            continue
+        booked, attended = agg.get(slot.id, (0, 0))
+        item = slot_json(slot, fac, day)
+        item.update({"booked": booked, "attended": int(attended), "remaining": max(fac.capacity - booked, 0),
+                     "status": "full" if booked >= fac.capacity else ("empty" if booked == 0 else "")})
+        items.append(item)
+    return {"camp": {"id": camp.id, "name": camp.name}, "camps": [{"id": c.id, "name": c.name} for c in camps_all],
+            "date": day.isoformat(), "weekday": WEEKDAYS_FULL[day.weekday()], "hour": hour,
+            "hours": sorted(hours), "items": items,
+            "totals": {"capacity": sum(i["capacity"] for i in items), "booked": sum(i["booked"] for i in items),
+                       "attended": sum(i["attended"] for i in items),
+                       "empty": sum(1 for i in items if i["status"] == "empty"),
+                       "full": sum(1 for i in items if i["status"] == "full")}}
 
 
 # ---------------------------------------------------------------- настройки лагеря (V07)

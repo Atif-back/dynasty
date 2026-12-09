@@ -6,13 +6,14 @@ from contextlib import asynccontextmanager
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("image/svg+xml", ".svg")
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 from fastapi import Depends, FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
-from . import auth, config, db, seed
+from . import auth, clock, config, db, seed
 from .db import Base
 from .housing.router import router as housing_router
 from .sport.router import router as sport_router
@@ -35,6 +36,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Джеруй: расселение и спорт", lifespan=lifespan)
 app.include_router(auth.router)
+app.include_router(clock.router)   # время показа: GET/PUT/DELETE /api/clock
 app.include_router(housing_router)
 app.include_router(sport_router)
 

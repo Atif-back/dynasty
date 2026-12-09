@@ -17,6 +17,11 @@ button, input, select { font: inherit; color: inherit; }
   background: var(--corp-white);
   border-bottom: 1px solid var(--corp-light-gray);
 }
+.m-header { flex-wrap: wrap; row-gap: var(--sp-1); }
+.m-clock {
+  flex: 1 0 100%; font-size: var(--fs-caption); line-height: 1.2; color: var(--corp-gray);
+  overflow-wrap: anywhere;
+}
 .m-logo { display: block; flex: 0 0 auto; line-height: 0; }
 .m-logo img { height: 30px; width: auto; }
 .m-user { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
@@ -163,6 +168,19 @@ button, input, select { font: inherit; color: inherit; }
 .m-person-meta { font-size: var(--fs-caption); color: var(--corp-gray); margin-top: 2px; }
 .m-person-meta .m-here { color: var(--corp-norma); font-weight: 600; }
 .m-person .m-btn { min-width: 112px; }
+
+/* статистика (F11) */
+.m-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-2); margin-top: var(--sp-3); }
+.m-field { display: grid; gap: var(--sp-1); min-width: 0; }
+.m-field-label { font-size: var(--fs-caption); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; color: var(--corp-gray); }
+.m-field select {
+  width: 100%; min-width: 0; height: 44px; padding: 0 var(--sp-2);
+  border: 1px solid var(--corp-light-gray); border-radius: var(--radius-md); background: var(--corp-white);
+  font-size: var(--fs-body-sm);
+}
+.m-field select:focus { outline: none; border-color: var(--corp-orange); }
+.m-stat-mini { text-align: right; font-size: var(--fs-caption); line-height: 1.4; color: var(--corp-gray); white-space: nowrap; }
+.m-stat-mini b { color: var(--corp-black); font-size: var(--fs-body); font-weight: 600; }
 
 /* ---------- моя койка ---------- */
 .m-bed { border-radius: var(--radius-card); background: var(--corp-yellow); padding: var(--sp-5); }

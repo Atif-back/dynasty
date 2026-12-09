@@ -49,6 +49,12 @@ def free_phrase(n: int) -> str:
     return f"{plural(n, 'свободна', 'свободны', 'свободно')} {n} {plural(n, 'койка', 'койки', 'коек')}"
 
 
+def oop_phrase(n: int) -> str:
+    """Оценка числа вариантов вне профиля на момент подбора (K03, R12): хранится в причине нехватки."""
+    return (f"Вне профиля допустимо {n} {plural(n, 'вариант', 'варианта', 'вариантов')} — "
+            f"только по решению коменданта")
+
+
 @dataclass
 class BedInfo:
     code: str
@@ -493,7 +499,7 @@ class Planner:
             reason = self.shortage_reason(r, prof)
             alt = len(self.candidates(r, include_out_of_profile=True))
             if alt:
-                reason += f". Вне профиля допустимо {alt} — только по решению коменданта"
+                reason += f". {oop_phrase(alt)}"
             res[i] = Result(r, "shortage", reason=_join(note, reason), profile=prof)
         return [res[i] for i in range(len(reqs))]
 
