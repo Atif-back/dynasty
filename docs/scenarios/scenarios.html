@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Сценарии использования по ролям — Джеруй</title>
+<style>
+@font-face { font-family: 'Onest'; src: url('../../presentation/fonts/Onest-Regular.ttf') format('truetype'); font-weight: 400; }
+@font-face { font-family: 'Onest'; src: url('../../presentation/fonts/Onest-Medium.ttf') format('truetype'); font-weight: 500; }
+:root {
+  --y: #FCB018; --o: #FF760D; --k: #000; --g1: #333333; --g2: #646464; --g3: #A7A7A7;
+  --ok: #00948D; --err: #E22D00; --bg: #F4F4F4; --line: #E9E9E9; --pad: 96px;
+}
+@page { size: 1920px 1080px; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: 'Onest', sans-serif; color: var(--k); font-variant-numeric: tabular-nums; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+p { margin: 0; }
+b { font-weight: 500; }
+
+.page { width: 1920px; height: 1080px; position: relative; overflow: hidden; padding: 64px var(--pad) 0;
+        break-after: page; page-break-after: always; background: #fff; display: flex; flex-direction: column; }
+.page:last-child { break-after: auto; page-break-after: auto; }
+
+/* шапка и подвал */
+.top { display: flex; align-items: center; gap: 22px; margin-bottom: 14px; }
+.eyebrow { color: var(--o); font-size: 22px; letter-spacing: .06em; text-transform: uppercase; font-weight: 500; white-space: nowrap; }
+.rule { flex: 1; height: 1px; background: var(--line); position: relative; }
+.role-chip { display: inline-flex; align-items: center; gap: 12px; padding: 8px 20px 8px 10px; border-radius: 999px;
+             background: var(--k); color: #fff; font-size: 22px; font-weight: 500; white-space: nowrap; }
+.role-chip svg { width: 34px; height: 34px; }
+h1 { font-size: 60px; font-weight: 500; line-height: 1.05; margin: 0 0 10px; letter-spacing: -.01em; }
+.lead { font-size: 26px; color: var(--g1); line-height: 1.35; max-width: 1500px; }
+.foot { position: absolute; left: var(--pad); right: var(--pad); bottom: 34px; display: flex; align-items: center; gap: 24px;
+        font-size: 18px; color: var(--g2); }
+.foot img { height: 34px; }
+.foot .num { margin-left: auto; color: var(--k); font-weight: 500; }
+
+/* карточка сценария */
+.sc { display: flex; flex-direction: column; gap: 18px; }
+.sc-head { display: flex; align-items: baseline; gap: 18px; }
+.sc-no { font-size: 20px; font-weight: 500; color: #fff; background: var(--o); border-radius: 999px; padding: 4px 14px; white-space: nowrap; }
+.sc-title { font-size: 38px; font-weight: 500; line-height: 1.1; }
+.trigger { display: flex; gap: 16px; align-items: stretch; }
+.trigger > div { background: var(--bg); border-radius: 18px; padding: 14px 20px; font-size: 21px; line-height: 1.35; flex: 1; }
+.lbl { display: block; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--o); font-weight: 500; margin-bottom: 4px; }
+
+/* шаги-цепочка */
+.flow { display: grid; gap: 14px; position: relative; }
+.flow.c3 { grid-template-columns: repeat(3, 1fr); } .flow.c4 { grid-template-columns: repeat(4, 1fr); }
+.flow.c5 { grid-template-columns: repeat(5, 1fr); } .flow.c6 { grid-template-columns: repeat(6, 1fr); }
+.flow.c7 { grid-template-columns: repeat(7, 1fr); }
+.step { position: relative; border: 2px solid var(--k); border-radius: 18px; padding: 16px 16px 16px; background: #fff; min-height: 150px; }
+.step:not(:last-child)::after { content: ''; position: absolute; right: -15px; top: 34px; width: 14px; height: 2px; background: var(--k); }
+.step:not(:last-child)::before { content: ''; position: absolute; right: -17px; top: 29px; border: 6px solid transparent; border-left: 8px solid var(--k); }
+.step .n { display: inline-flex; width: 40px; height: 40px; border-radius: 50%; background: var(--y); align-items: center; justify-content: center;
+           font-size: 21px; font-weight: 500; margin-bottom: 10px; }
+.step .t { font-size: 22px; font-weight: 500; line-height: 1.2; margin-bottom: 6px; }
+.step .d { font-size: 17.5px; color: var(--g1); line-height: 1.35; }
+.step.key { background: var(--y); border-color: var(--y); }
+.step.key .n { background: #000; color: var(--y); }
+.step.alt { border-style: dashed; }
+
+/* нижние блоки: проверяет / итог / если */
+.trio { display: grid; grid-template-columns: 1.05fr 1fr 1fr; gap: 16px; }
+.box { border-radius: 18px; padding: 16px 20px; font-size: 19px; line-height: 1.38; }
+.box ul { margin: 0; padding-left: 20px; } .box li { margin: 0 0 5px; }
+.box.check { background: var(--bg); }
+.box.ok { background: #fff; border: 2px solid var(--ok); }
+.box.ok .lbl { color: var(--ok); }
+.box.if { background: #fff; border: 2px solid var(--err); }
+.box.if .lbl { color: var(--err); }
+.box.res { background: var(--y); }
+.box.res .lbl { color: #000; }
+.meta { display: flex; gap: 28px; font-size: 17px; color: var(--g2); flex-wrap: wrap; }
+.meta b { color: var(--k); }
+.tag { display: inline-block; font-size: 16px; padding: 3px 10px; border-radius: 999px; background: var(--bg); color: var(--g1); margin: 0 6px 6px 0; }
+.q { font-weight: 500; }
+
+/* две колонки сценариев */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; flex: 1; }
+.two .sc { gap: 14px; }
+.vflow { display: flex; flex-direction: column; gap: 10px; }
+.vstep { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: start; position: relative; }
+.vstep .n { width: 40px; height: 40px; border-radius: 50%; background: var(--y); display: flex; align-items: center; justify-content: center;
+            font-size: 20px; font-weight: 500; position: relative; z-index: 1; }
+.vstep:not(:last-child)::after { content: ''; position: absolute; left: 19px; top: 40px; bottom: -10px; width: 2px; background: var(--y); }
+.vstep .t { font-size: 21px; font-weight: 500; line-height: 1.25; }
+.vstep .d { font-size: 17.5px; color: var(--g1); line-height: 1.35; }
+.vstep.alt .n { background: #fff; border: 2px dashed var(--k); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+/* обзор */
+.map { display: grid; grid-template-columns: 1fr 120px 1.25fr 120px 1fr; align-items: center; margin-top: 26px; }
+.node { border: 2px solid var(--k); border-radius: 22px; padding: 18px 22px; background: #fff; }
+.node h3 { margin: 0 0 6px; font-size: 26px; font-weight: 500; display: flex; align-items: center; gap: 12px; }
+.node h3 svg { width: 36px; height: 36px; flex: none; }
+.node p { font-size: 18.5px; color: var(--g1); line-height: 1.35; }
+.node.core { background: #000; color: #fff; border-color: #000; padding: 26px 28px; }
+.node.core h3 { font-size: 30px; color: var(--y); }
+.node.core p { color: #fff; font-size: 20px; }
+.node.core .sub { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.node.core .sub span { border: 1px solid rgba(255,255,255,.25); border-radius: 12px; padding: 8px 12px; font-size: 17px; line-height: 1.3; }
+.col { display: flex; flex-direction: column; gap: 16px; }
+.arrow { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: var(--g2); text-align: center; line-height: 1.25; padding: 0 6px; }
+.arrow i { display: block; width: 100%; height: 2px; background: var(--k); position: relative; }
+.arrow i::after { content: ''; position: absolute; right: -2px; top: -6px; border: 7px solid transparent; border-left: 10px solid var(--k); }
+.arrow.both i::before { content: ''; position: absolute; left: -2px; top: -6px; border: 7px solid transparent; border-right: 10px solid var(--k); }
+
+.cycle { margin-top: 30px; }
+.cycle-bar { display: grid; grid-template-columns: 1.1fr 1.1fr 1fr 1.5fr 1fr 1.5fr; position: relative; margin-top: 10px; }
+.cyc { padding: 14px 16px 0; position: relative; border-top: 6px solid var(--y); }
+.cyc.home { border-top-color: var(--g3); }
+.cyc.pre { border-top-color: var(--o); }
+.cyc::before { content: ''; position: absolute; left: 0; top: -13px; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 4px solid #000; }
+.cyc .w { font-size: 16px; color: var(--g2); text-transform: uppercase; letter-spacing: .06em; font-weight: 500; }
+.cyc .t { font-size: 21px; font-weight: 500; margin: 4px 0; line-height: 1.2; }
+.cyc .d { font-size: 16.5px; color: var(--g1); line-height: 1.35; padding-right: 14px; }
+.principles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 26px; }
+.pr { background: var(--y); border-radius: 18px; padding: 16px 20px; }
+.pr .t { font-size: 22px; font-weight: 500; margin-bottom: 4px; }
+.pr .d { font-size: 17px; line-height: 1.35; }
+
+/* дерево допуска */
+.gate { display: flex; flex-direction: column; gap: 0; }
+.g { display: grid; grid-template-columns: 1fr 34px 1.05fr; align-items: center; }
+.g .q2 { border: 2px solid var(--k); border-radius: 14px; padding: 10px 16px; font-size: 19px; font-weight: 500; background: #fff; }
+.g .no { font-size: 16px; color: var(--err); text-align: center; font-weight: 500; }
+.g .why { border: 2px solid var(--err); border-radius: 14px; padding: 8px 14px; font-size: 16.5px; line-height: 1.3; color: var(--k); }
+.g-yes { height: 16px; margin-left: 40px; border-left: 2px solid var(--ok); position: relative; }
+.g-yes span { position: absolute; left: 8px; top: -2px; font-size: 13px; color: var(--ok); font-weight: 500; }
+.g-final { border-radius: 14px; padding: 12px 16px; font-size: 20px; font-weight: 500; background: var(--ok); color: #fff; }
+
+/* лестница выбора койки */
+.ladder { display: flex; flex-direction: column; gap: 8px; }
+.rung { display: grid; grid-template-columns: 46px 1fr; gap: 12px; align-items: center; border-radius: 14px; padding: 10px 14px; background: var(--bg); font-size: 18px; line-height: 1.3; }
+.rung .k { width: 46px; height: 46px; border-radius: 12px; background: #000; color: var(--y); display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 20px; }
+.rung.stop { background: #fff; border: 2px solid var(--err); }
+.rung.stop .k { background: var(--err); color: #fff; }
+
+/* матрица */
+table.mx { width: 100%; border-collapse: collapse; font-size: 18px; line-height: 1.28; margin-top: 14px; }
+.mx th { text-align: left; background: #000; color: #fff; font-weight: 500; padding: 11px 14px; font-size: 16px; letter-spacing: .03em; }
+.mx td { padding: 7px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.mx tr.grp td { background: var(--y); font-weight: 500; font-size: 18px; padding: 7px 14px; }
+.mx td.st { color: var(--ok); font-weight: 500; white-space: nowrap; }
+.mx td.st.next { color: var(--g2); }
+.mx td.ids { color: var(--g2); font-size: 15.5px; }
+</style>
+</head>
+<body>
+
+<!-- Иконки -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-cmd" viewBox="0 0 32 32"><rect x="3" y="6" width="26" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M11 27h10M16 23v4" stroke="currentColor" stroke-width="2.4"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 32 32"><rect x="9" y="3" width="14" height="26" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M14 25h4" stroke="currentColor" stroke-width="2.4"/></symbol>
+    <symbol id="i-whistle" viewBox="0 0 32 32"><circle cx="12" cy="19" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 12h13v6h-9" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+    <symbol id="i-file" viewBox="0 0 32 32"><path d="M8 3h11l6 6v20H8z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 15h9M12 20h9M12 25h6" stroke="currentColor" stroke-width="2.2"/></symbol>
+    <symbol id="i-guest" viewBox="0 0 32 32"><circle cx="16" cy="10" r="5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M6 28c1-6 5-9 10-9s9 3 10 9" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="21" y="2" width="8" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  </defs>
+</svg>
+
+<!-- 1. Обзор -->
+<section class="page">
+  <div class="top"><span class="eyebrow">Сценарии использования · обзор</span><div class="rule"></div></div>
+  <h1>Кто работает с системой и зачем</h1>
+  <p class="lead">В основе — календарь присутствия: кто, на какой койке и в какие даты находится в лагере. Из него комендант получает план расселения, вахтовик — койку и допуск в зал, инструктор — список участников.</p>
+
+  <div class="map">
+    <div class="col">
+      <div class="node"><h3><svg><use href="#i-file"/></svg>Отдел кадров</h3><p>Готовит Excel на каждую пересменку: листы «Заезд» и «Выезд»</p></div>
+      <div class="node"><h3><svg><use href="#i-guest"/></svg>Гость, подрядчик</h3><p>Живёт по брони: мужчины в П4, женщины на женском этаже П3</p></div>
+    </div>
+    <div class="arrow"><i></i>Excel<br>и брони</div>
+    <div class="node core">
+      <h3>Комендант + система</h3>
+      <p>Загрузка списка, подбор коек по шести правилам, разбор нехватки, ремонт, прогноз</p>
+      <div class="sub">
+        <span>Календарь присутствия: койка × даты × человек</span>
+        <span>Аудит правил перед каждым сохранением</span>
+        <span>Не селит наугад: причина вместо койки</span>
+        <span>Сервер лагеря, без интернета</span>
+      </div>
+    </div>
+    <div class="arrow both"><i></i>койка, допуск,<br>списки</div>
+    <div class="col">
+      <div class="node"><h3><svg><use href="#i-phone"/></svg>Вахтовик</h3><p>С телефона: «Моя койка», расписание своего лагеря, запись и отмена</p></div>
+      <div class="node"><h3><svg><use href="#i-whistle"/></svg>Инструктор</h3><p>Свои занятия, список записанных, отметка «Пришёл», статистика</p></div>
+    </div>
+  </div>
+
+  <div class="cycle">
+    <span class="lbl">Цикл одной вахты 15/15 глазами системы</span>
+    <div class="cycle-bar">
+      <div class="cyc pre"><div class="w">За неделю</div><div class="t">Прогноз</div><div class="d">Комендант видит, где по графику ожидается нехватка мест</div></div>
+      <div class="cyc pre"><div class="w">Накануне</div><div class="t">Excel от кадров</div><div class="d">Загрузка, проверка строк, подбор, аудит, сохранение</div></div>
+      <div class="cyc"><div class="w">День заезда, 12:00</div><div class="t">Заселение</div><div class="d">Койка видна в «Моя койка» и в списке комнаты</div></div>
+      <div class="cyc"><div class="w">15 дней</div><div class="t">Вахта</div><div class="d">Зал и секции только вне рабочей смены; инструктор отмечает пришедших</div></div>
+      <div class="cyc"><div class="w">День выезда, 12:00</div><div class="t">Выезд</div><div class="d">Койка свободна для сменщика в тот же день</div></div>
+      <div class="cyc home"><div class="w">15 дней</div><div class="t">Дома</div><div class="d">Запись закрыта: «Запись откроется с началом вахты»</div></div>
+    </div>
+  </div>
+
+  <div class="principles">
+    <div class="pr"><div class="t">Не селим наугад</div><div class="d">Нет допустимой койки — человек в «Не хватило мест» с причиной</div></div>
+    <div class="pr"><div class="t">Решает комендант</div><div class="d">Предпросмотр до сохранения, вне профиля — только вручную</div></div>
+    <div class="pr"><div class="t">Правила проверяемы</div><div class="d">Шесть правил приложения 2 — аудит с номером правила, койкой и датой</div></div>
+    <div class="pr"><div class="t">Без интернета</div><div class="d">Сервер лагеря и Wi-Fi; комплект запускается одной командой</div></div>
+  </div>
+  <div class="foot"><img src="../../design-system/assets/logo-color-black.svg" alt=""><span>Джеруй · сценарии использования по ролям · команда Dynasty</span><span class="num">01</span></div>
+</section>
+
+<!-- 2. Комендант: пересменка -->
+<section class="page">
+  <div class="top"><span class="role-chip"><svg><use href="#i-cmd"/></svg>Комендант</span><span class="eyebrow">Главный сценарий</span><div class="rule"></div></div>
+  <div class="sc">
+    <div class="sc-head"><span class="sc-no">Сценарий 1</span><span class="sc-title">Пересменка: расселить всех приезжающих по правилам</span></div>
+    <div class="trigger">
+      <div><span class="lbl">Когда</span>Отдел кадров прислал книгу «Вахта_2026-12-12.xlsx»: 137 приезжают, 135 уезжают, двое новичков</div>
+      <div><span class="lbl">Цель</span>За минуты получить проверенный план вместо ручного расселения по Excel</div>
+      <div><span class="lbl">Экран</span>«Загрузка Excel» — открывается сразу после входа коменданта</div>
+    </div>
+    <div class="flow c7">
+      <div class="step"><span class="n">1</span><div class="t">Загрузить Excel</div><div class="d">На экране имя файла, списки «Приезжают» и «Уезжают»</div></div>
+      <div class="step"><span class="n">2</span><div class="t">Проверить ошибки</div><div class="d">Каждая ошибка — лист, строка, поле. Нет листа — указано имя</div></div>
+      <div class="step key"><span class="n">3</span><div class="t">Подобрать койки</div><div class="d">Для каждого приезжающего — койка на весь срок вахты</div></div>
+      <div class="step"><span class="n">4</span><div class="t">Разобрать исходы</div><div class="d">Койка, «Не хватило мест», «Уточнить профиль» или ошибка строки</div></div>
+      <div class="step"><span class="n">5</span><div class="t">Аудит</div><div class="d">Шесть правил и пересечения на койках: итог и число нарушений</div></div>
+      <div class="step key"><span class="n">6</span><div class="t">Сохранить назначения</div><div class="d">Одной операцией; повторное сохранение не создаёт дублей</div></div>
+      <div class="step"><span class="n">7</span><div class="t">Выгрузить CSV</div><div class="d">Номер, лагерь, корпус, комната, койка, статус, причина</div></div>
+    </div>
+    <div class="trio">
+      <div class="box check"><span class="lbl">Как система выбирает койку</span>
+        <div class="ladder">
+          <div class="rung"><span class="k">1</span><span>Койка сменщика, закреплённая за парой: сменщик выехал, правила соблюдены</span></div>
+          <div class="rung"><span class="k">2</span><span>Свободная койка в профильном корпусе, сначала в комнате своей смены</span></div>
+          <div class="rung stop"><span class="k">3</span><span>Иначе «Не хватило мест» с причиной. Вне профиля — только решением коменданта</span></div>
+        </div>
+      </div>
+      <div class="box res"><span class="lbl">Итог на данных организаторов</span>
+        <ul>
+          <li>У каждой из 137 строк «Заезда» есть исход</li>
+          <li>№ 1003 получает П1-201-2 — койку своего сменщика № 1004, способ «Закреплённая»</li>
+          <li>Новички по профилю из справочника: № 2019 — П2, № 2020 — Л2</li>
+          <li>Все 16 книг подряд: 2067 из 2068 назначены, аудит чистый</li>
+        </ul>
+      </div>
+      <div class="box if"><span class="lbl">Если что-то не так</span>
+        <ul>
+          <li>Ошибка в строке — койка не назначается, комендант видит её до сохранения</li>
+          <li>Профиль новичка неоднозначен — «Уточнить профиль», корпус выбирает комендант</li>
+          <li>Аудит нашёл нарушение — сохранение блокируется</li>
+          <li>Вышел без сохранения — назначения прежние</li>
+        </ul>
+      </div>
+    </div>
+    <div class="meta"><span><b>Требования ТЗ:</b> X01–X19, R01–R14, B01–B11, K01–K06, K14, A01–A02, A06</span><span><b>Правила:</b> лагерь работы, смены по комнатам, общая койка сменщиков, женский этаж П3, ремонт, нехватка вместо недопустимого</span></div>
+  </div>
+  <div class="foot"><img src="../../design-system/assets/logo-color-black.svg" alt=""><span>Джеруй · сценарии использования по ролям</span><span class="num">02</span></div>
+</section>
+
+<!-- 3. Комендант: нехватка и ремонт -->
+<section class="page">
+  <div class="top"><span class="role-chip"><svg><use href="#i-cmd"/></svg>Комендант</span><span class="eyebrow">Нестандартные случаи</span><div class="rule"></div></div>
+  <div class="two">
+    <div class="sc">
+      <div class="sc-head"><span class="sc-no">Сценарий 2</span><span class="sc-title">Одному не хватило места</span></div>
+      <div class="trigger"><div><span class="lbl">Когда</span>19.01 после подбора № 2039, дневная смена, в списке «Не хватило мест»: «В П2 свободна 1 койка, но в комнате живёт ночная смена»</div></div>
+      <div class="vflow">
+        <div class="vstep"><span class="n">1</span><div><div class="t">Открыть «Не хватило мест»</div><div class="d">Имя, табельный номер или ID гостя, даты и конкретная причина</div></div></div>
+        <div class="vstep"><span class="n">2</span><div><div class="t">«Подобрать»</div><div class="d">Варианты пересчитаны по текущим назначениям: 46 коек на весь срок, все с пометкой «Вне профиля»</div></div></div>
+        <div class="vstep"><span class="n">3</span><div><div class="t">Выбрать и подтвердить</div><div class="d">Сервер повторно проверяет правила. № 2039 — П3-115-1, заявка закрыта</div></div></div>
+        <div class="vstep alt"><span class="n">4</span><div><div class="t">Или «Что освободить»</div><div class="d">Минимум коек, которые нужно освободить, и проверенный вариант: кого куда переселить. Применяется по шагам</div></div></div>
+      </div>
+      <div class="pair">
+        <div class="box ok"><span class="lbl">Итог</span>Человек размещён решением коменданта, автоматического заселения вне профиля нет</div>
+        <div class="box if"><span class="lbl">Если</span>Койку успели занять — отказ с причиной. Разместить нельзя — дефицит по лагерю, смене и периоду</div>
+      </div>
+      <div class="meta"><span><b>ТЗ:</b> K02, K03, N01–N11</span></div>
+    </div>
+
+    <div class="sc">
+      <div class="sc-head"><span class="sc-no">Сценарий 3</span><span class="sc-title">Комнату закрывают на ремонт</span></div>
+      <div class="trigger"><div><span class="lbl">Когда</span>С 10.12 закрывается Л2-219: в ней пара сменщиков № 2017/№ 2018 и будущий жилец № 2020 с заездом 12.12</div></div>
+      <div class="vflow">
+        <div class="vstep"><span class="n">1</span><div><div class="t">Выбрать комнату и дату начала</div><div class="d">Окончание можно оставить открытым. До «Применить» ничего не меняется</div></div></div>
+        <div class="vstep"><span class="n">2</span><div><div class="t">Просмотреть план</div><div class="d">Все жильцы и будущие заезды, чей срок пересекает ремонт: прежняя и новая койка, причина</div></div></div>
+        <div class="vstep"><span class="n">3</span><div><div class="t">Пара переезжает вместе</div><div class="d">Закрепление обоих — на одну новую койку: 2017/2018 — Л2-220-1, № 2020 — Л2-220-2</div></div></div>
+        <div class="vstep"><span class="n">4</span><div><div class="t">Применить или откатить</div><div class="d">Одной операцией: статус комнаты, переносы, нехватка. Откат возвращает всё как было</div></div></div>
+      </div>
+      <div class="pair">
+        <div class="box ok"><span class="lbl">Итог</span>Комната свободна на период ремонта, новые заезды туда не попадают</div>
+        <div class="box if"><span class="lbl">Если</span>Предложенную койку заняли — план не применяется, пересчитать. После чужих изменений откат отклоняется</div>
+      </div>
+      <div class="meta"><span><b>ТЗ:</b> M01–M10, J02</span></div>
+    </div>
+  </div>
+  <div class="foot"><img src="../../design-system/assets/logo-color-black.svg" alt=""><span>Джеруй · сценарии использования по ролям</span><span class="num">03</span></div>
+</section>
+
+<!-- 4. Комендант: прогноз, перенос, свободные места -->
+<section class="page">
+  <div class="top"><span class="role-chip"><svg><use href="#i-cmd"/></svg>Комендант</span><span class="eyebrow">Планирование и повседневная работа</span><div class="rule"></div></div>
+  <div class="two" style="grid-template-columns: 1fr 1fr 1fr; gap: 32px;">
+    <div class="sc">
+      <div class="sc-head"><span class="sc-no">Сценарий 4</span></div>
+      <div class="sc-title">Хватит ли коек на следующую пересменку</div>
+      <div class="trigger"><div><span class="lbl">Когда</span>Списка от кадров ещё нет, а комендант хочет заранее увидеть узкие места</div></div>
+      <div class="vflow">
+        <div class="vstep"><span class="n">1</span><div><div class="t">Выбрать будущую дату</div><div class="d">Или обзор на 30 дней вперёд</div></div></div>
+        <div class="vstep"><span class="n">2</span><div><div class="t">Система считает по циклу 15/15</div><div class="d">Последние заезды, брони, выезды и ремонты; оценка помечена «по графику»</div></div></div>
+        <div class="vstep"><span class="n">3</span><div><div class="t">Видит нехватку по группам</div><div class="d">«19.01 · П2 · дневная смена · ожидается нехватка 1 места»</div></div></div>
+        <div class="vstep"><span class="n">4</span><div><div class="t">Сравнивает с фактом</div><div class="d">Когда придёт Excel — оценка и факт рядом</div></div></div>
+      </div>
+      <div class="box res"><span class="lbl">Итог</span>На 12.12 прогноз — 135 из 137 заездов; разница — два новичка, которых график знать не может</div>
+      <div class="meta"><span><b>ТЗ:</b> G01–G06</span></div>
+    </div>
+
+    <div class="sc">
+      <div class="sc-head"><span class="sc-no">Сценарий 5</span></div>
+      <div class="sc-title">Переселить сотрудника вручную</div>
+      <div class="trigger"><div><span class="lbl">Когда</span>Сотрудник просит другую комнату или койку нужно освободить</div></div>
+      <div class="vflow">
+        <div class="vstep"><span class="n">1</span><div><div class="t">Найти в «Сотрудники»</div><div class="d">Поиск по ФИО, табельному номеру или ID гостя</div></div></div>
+        <div class="vstep"><span class="n">2</span><div><div class="t">Карточка</div><div class="d">Текущая койка и способ: «Закреплённая», «Свободная», «Назначена вручную»</div></div></div>
+        <div class="vstep"><span class="n">3</span><div><div class="t">Выбрать другую допустимую койку</div><div class="d">Нарушение обязательного правила — отказ с причиной</div></div></div>
+        <div class="vstep"><span class="n">4</span><div><div class="t">Журнал</div><div class="d">Время, «Комендант», сотрудник, прежняя и новая койки</div></div></div>
+      </div>
+      <div class="box ok"><span class="lbl">Итог</span>На выбранный период у человека одно место — на новой койке</div>
+      <div class="meta"><span><b>ТЗ:</b> K09, K10, K12, F13</span></div>
+    </div>
+
+    <div class="sc">
+      <div class="sc-head"><span class="sc-no">Сценарий 6</span></div>
+      <div class="sc-title">Где свободно и кто где живёт</div>
+      <div class="trigger"><div><span class="lbl">Когда</span>Звонок: «Есть ли место в Пионерском на завтра?» или «Кто живёт в П1-201?»</div></div>
+      <div class="vflow">
+        <div class="vstep"><span class="n">1</span><div><div class="t">«Свободные места»</div><div class="d">Лагерь, корпус и дата</div></div></div>
+        <div class="vstep"><span class="n">2</span><div><div class="t">Число пустых коек</div><div class="d">Только в работающих комнатах; ремонт исключён</div></div></div>
+        <div class="vstep"><span class="n">3</span><div><div class="t">Сетка комнат</div><div class="d">Свободно / всего, женский этаж, ремонт</div></div></div>
+        <div class="vstep"><span class="n">4</span><div><div class="t">Открыть комнату</div><div class="d">У каждой койки — ФИО и табельный номер или ID гостя, закреплённая пара</div></div></div>
+      </div>
+      <div class="box res"><span class="lbl">Итог на 10.12</span>Пионерский — 64 свободные койки, из них 49 в П4; Лагерь 2700 — 21</div>
+      <div class="meta"><span><b>ТЗ:</b> K07, K08, K13</span></div>
+    </div>
+  </div>
+  <div class="foot"><img src="../../design-system/assets/logo-color-black.svg" alt=""><span>Джеруй · сценарии использования по ролям</span><span class="num">04</span></div>
+</section>
+
+<!-- 5. Вахтовик -->
+<section class="page">
+  <div class="top"><span class="role-chip"><svg><use href="#i-phone"/></svg>Вахтовик</span><span class="eyebrow">С телефона по Wi-Fi лагеря</span><div class="rule"></div></div>
+  <div class="two" style="grid-template-columns: 1fr 1.15fr; gap: 48px;">
+    <div class="sc">
+      <div class="sc-head"><span class="sc-no">Сценарий 7</span><span class="sc-title">Записаться в зал после смены</span></div>
+      <div class="trigger"><div><span class="lbl">Когда</span>10.12, 09:00. № 1004 на вахте до 12.12, дневная смена 08:00–20:00. Хочет вечером в фитнес-зал</div></div>
+      <div class="vflow">
+        <div class="vstep"><span class="n">1</span><div><div class="t">Войти по табельному номеру</div><div class="d">Без пароля в прототипе; экран рассчитан на 360 px</div></div></div>
+        <div class="vstep"><span class="n">2</span><div><div class="t">«Расписание» на дату</div><div class="d">Только занятия своего лагеря: вид спорта, время, остаток мест, кнопка или причина отказа</div></div></div>
+        <div class="vstep"><span class="n">3</span><div><div class="t">Видит, что доступно</div><div class="d">17:00 — «В это время у вас рабочая смена». 20:30–22:30 — запись открыта</div></div></div>
+        <div class="vstep"><span class="n">4</span><div><div class="t">«Записаться»</div><div class="d">Имя появляется в списке записанных; занятие — в «Мои записи»</div></div></div>
+        <div class="vstep alt"><span class="n">5</span><div><div class="t">Передумал — «Отменить запись»</div><div class="d">До начала занятия; место снова свободно</div></div></div>
+      </div>
+      <div class="pair">
+        <div class="box ok"><span class="lbl">Ещё сценарий: «Моя койка»</span>Во время проживания на экране лагерь, комната и код койки</div>
+        <div class="box res"><span class="lbl">Последнее место</span>50 одновременных запросов — ровно одна запись, остальным «Мест нет»</div>
+      </div>
+      <div class="meta"><span><b>ТЗ:</b> K11, S01–S14, P02, P07</span></div>
+    </div>
+
+    <div class="sc">
+      <span class="lbl" style="font-size:18px">Что проверяет сервер перед записью — по порядку</span>
+      <div class="gate">
+        <div class="g"><div class="q2">Занятие моего лагеря?</div><div class="no">нет</div><div class="why">Сервер отклоняет запрос, даже по прямой ссылке</div></div>
+        <div class="g-yes"><span>да</span></div>
+        <div class="g"><div class="q2">Есть данные о вахте?</div><div class="no">нет</div><div class="why">«Нет данных о вахте»</div></div>
+        <div class="g-yes"><span>да — по сохранённым заездам или «по графику» 15/15</span></div>
+        <div class="g"><div class="q2">Я в лагере всё время занятия?</div><div class="no">нет</div><div class="why">Дома: «Вы на вахте с 19.01. Запись откроется с началом вахты». В день заезда до 12:00 или в день выезда после 12:00: «Занятие вне времени пребывания»</div></div>
+        <div class="g-yes"><span>да</span></div>
+        <div class="g"><div class="q2">Занятие вне рабочей смены?</div><div class="no">нет</div><div class="why">«В это время у вас рабочая смена». Касание границы допустимо</div></div>
+        <div class="g-yes"><span>да</span></div>
+        <div class="g"><div class="q2">Нет другой своей записи в это время?</div><div class="no">нет</div><div class="why">«В это время у вас другое занятие». Конец в минуту начала — можно</div></div>
+        <div class="g-yes"><span>да</span></div>
+        <div class="g"><div class="q2">Остались места?</div><div class="no">нет</div><div class="why">«Мест нет». Остаток = лимит − активные записи на эту дату</div></div>
+        <div class="g-yes"><span>да</span></div>
+        <div class="g-final">Записан. Повторное нажатие не создаёт вторую запись</div>
+      </div>
+      <div class="meta"><span><b>ТЗ:</b> V01–V09, S04–S08, S12–S14</span><span>Время приезда и отъезда — 12:00, настраивается в лагере</span></div>
+    </div>
+  </div>
+  <div class="foot"><img src="../../design-system/assets/logo-color-black.svg" alt=""><span>Джеруй · сценарии использования по ролям</span><span class="num">05</span></div>
+</section>
+
+<!-- 6. Инструктор, гость, кадры -->
+<section class="page">
+  <div class="top"><span class="eyebrow">Инструктор · гость · отдел кадров</span><div class="rule"></div></div>
+  <div class="two" style="grid-template-columns: 1fr 1fr 1fr; gap: 32px;">
+    <div class="sc">
+      <span class="role-chip" style="align-self:flex-start"><svg><use href="#i-whistle"/></svg>Инструктор</span>
+      <div class="sc-title">Отметить, кто пришёл</div>
+      <div class="trigger"><div><span class="lbl">Когда</span>10.12, 20:30. Осмонов Медер ведёт фитнес-зал; № 1004 записан</div></div>
+      <div class="vflow">
+        <div class="vstep"><span class="n">1</span><div><div class="t">«Мои занятия»</div><div class="d">Только занятия, где он указан инструктором</div></div></div>
+        <div class="vstep"><span class="n">2</span><div><div class="t">Занятие и дата</div><div class="d">Список записанных на эту дату</div></div></div>
+        <div class="vstep"><span class="n">3</span><div><div class="t">«Пришёл»</div><div class="d">Отметка сохраняется после обновления страницы и перезапуска</div></div></div>
+        <div class="vstep alt"><span class="n">4</span><div><div class="t">Ошибся — «Снять отметку»</div><div class="d">Число свободных мест не меняется</div></div></div>
+      </div>
+      <div class="box ok"><span class="lbl">Статистика</span>Лагерь и час: лимит, записано, пришло — видно пустые и переполненные занятия</div>
+      <div class="meta"><span><b>ТЗ:</b> T01–T05, P04, P08, F11</span></div>
+    </div>
+
+    <div class="sc">
+      <span class="role-chip" style="align-self:flex-start"><svg><use href="#i-guest"/></svg>Гость, подрядчик</span>
+      <div class="sc-title">Приезд по брони</div>
+      <div class="trigger"><div><span class="lbl">Когда</span>Подрядчик ОсОО «ГорТехСервис» едет на капремонт мельницы ЗИФ на 6 дней</div></div>
+      <div class="vflow">
+        <div class="vstep"><span class="n">1</span><div><div class="t">Бронь в списке броней</div><div class="d">Подбирается вместе с книгой своей пересменки</div></div></div>
+        <div class="vstep"><span class="n">2</span><div><div class="t">Мужчина — П4</div><div class="d">Корпус гостей и подрядчиков, на даты брони</div></div></div>
+        <div class="vstep"><span class="n">3</span><div><div class="t">Женщина — женский этаж П3</div><div class="d">После сотрудниц; при нехватке — «Не хватило мест»</div></div></div>
+        <div class="vstep"><span class="n">4</span><div><div class="t">Уже заселён</div><div class="d">Совпали ID и даты — за гостем одна койка, даже при одинаковых фамилиях</div></div></div>
+      </div>
+      <div class="box res"><span class="lbl">Итог</span>Все 118 броней на период списков получили исход</div>
+      <div class="meta"><span><b>ТЗ:</b> B04, B05, R10, R14, A07, J03</span></div>
+    </div>
+
+    <div class="sc">
+      <span class="role-chip" style="align-self:flex-start"><svg><use href="#i-file"/></svg>Отдел кадров</span>
+      <div class="sc-title">Передать список на пересменку</div>
+      <div class="trigger"><div><span class="lbl">Когда</span>Перед каждой пересменкой, как сейчас</div></div>
+      <div class="vflow">
+        <div class="vstep"><span class="n">1</span><div><div class="t">Excel в привычном формате</div><div class="d">Листы «Заезд» и «Выезд», служебные строки перед таблицей допустимы</div></div></div>
+        <div class="vstep"><span class="n">2</span><div><div class="t">Колонки</div><div class="d">Таб. №, ФИО, пол, подразделение, должность, смена, лагерь, даты заезда и выезда</div></div></div>
+        <div class="vstep"><span class="n">3</span><div><div class="t">Новички</div><div class="d">Без категории: профиль корпуса выводится по должности и подразделению</div></div></div>
+        <div class="vstep"><span class="n">4</span><div><div class="t">Обратная связь</div><div class="d">Комендант видит ошибки по листу, строке и полю — уточняет у кадров</div></div></div>
+      </div>
+      <div class="box if"><span class="lbl">Дальше</span>Обмен с кадровой системой вместо Excel, с категорией сотрудника — уйдёт «Уточнить профиль»</div>
+      <div class="meta"><span><b>ТЗ:</b> X01–X19, B11</span></div>
+    </div>
+  </div>
+  <div class="foot"><img src="../../design-system/assets/logo-color-black.svg" alt=""><span>Джеруй · сценарии использования по ролям</span><span class="num">06</span></div>
+</section>
+
+<!-- 7. Матрица -->
+<section class="page">
+  <div class="top"><span class="eyebrow">Основа для построения системы</span><div class="rule"></div></div>
+  <h1>Роль → сценарий → экран → требования</h1>
+  <table class="mx">
+    <thead><tr><th style="width:24%">Сценарий</th><th style="width:19%">Экран</th><th>Что гарантирует система</th><th style="width:15%">ТЗ</th><th style="width:7%">Статус</th></tr></thead>
+    <tbody>
+      <tr class="grp"><td colspan="5">Комендант — компьютер в сети лагеря</td></tr>
+      <tr><td>1. Пересменка</td><td>«Загрузка Excel»</td><td>Исход у каждой строки, аудит шести правил, сохранение без дублей, CSV</td><td class="ids">X, R, B, K01–K06, K14</td><td class="st">готово</td></tr>
+      <tr><td>2. Не хватило места</td><td>«Не хватило мест»</td><td>Причина вместо койки; вне профиля только вручную; минимум освобождений</td><td class="ids">K02–K03, N01–N11</td><td class="st">готово</td></tr>
+      <tr><td>3. Ремонт комнаты</td><td>«Ремонт»</td><td>План по всем пересечениям, пара на одной койке, применение и откат одной операцией</td><td class="ids">M01–M10</td><td class="st">готово</td></tr>
+      <tr><td>4. Прогноз</td><td>«Прогноз»</td><td>Ожидаемая нехватка по корпусу и смене «по графику», сравнение с фактом</td><td class="ids">G01–G06</td><td class="st">готово</td></tr>
+      <tr><td>5. Ручной перенос</td><td>«Сотрудники», «Журнал»</td><td>Одно место на период, отказ с причиной, запись в журнал</td><td class="ids">K09–K12, F13</td><td class="st">готово</td></tr>
+      <tr><td>6. Свободные места</td><td>«Свободные места»</td><td>Пустые койки в работающих комнатах по лагерю и корпусу, состав комнаты</td><td class="ids">K07, K08, K13</td><td class="st">готово</td></tr>
+      <tr class="grp"><td colspan="5">Вахтовик — телефон, 360 px</td></tr>
+      <tr><td>7. Запись в зал</td><td>«Расписание», «Мои записи»</td><td>Только свой лагерь, только на вахте и вне смены; последнее место — одному</td><td class="ids">S01–S14, V01–V09</td><td class="st">готово</td></tr>
+      <tr><td>Моя койка</td><td>«Моя койка»</td><td>Лагерь, комната и код койки во время проживания</td><td class="ids">K11</td><td class="st">готово</td></tr>
+      <tr class="grp"><td colspan="5">Инструктор · гость · отдел кадров · следующий шаг</td></tr>
+      <tr><td>Инструктор: отметка и статистика</td><td>«Мои занятия», «Статистика»</td><td>Отметка сохраняется и не меняет число мест; загрузка занятий</td><td class="ids">T01–T05, F11</td><td class="st">готово</td></tr>
+      <tr><td>Гость: приезд по брони</td><td>подбор вместе с книгой</td><td>П4 или женский этаж после сотрудниц; одна койка на ID и даты</td><td class="ids">B04–B05, R10, R14</td><td class="st">готово</td></tr>
+      <tr><td>Кадры: список на пересменку</td><td>Excel → коменданту</td><td>Ошибки по листу, строке и полю; новички без категории</td><td class="ids">X01–X19</td><td class="st">готово</td></tr>
+      <tr><td>Сорванная пересменка, заезд по QR, обмен с кадрами, пароли</td><td>—</td><td>Продление проживаний, фактическая занятость, категория из кадров, вход по паролю</td><td class="ids">F08, F10, F14</td><td class="st next">план</td></tr>
+    </tbody>
+  </table>
+  <div class="foot"><img src="../../design-system/assets/logo-color-black.svg" alt=""><span>Джеруй · сценарии использования по ролям</span><span class="num">07</span></div>
+</section>
+
+</body>
+</html>

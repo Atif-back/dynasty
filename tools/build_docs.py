@@ -165,6 +165,10 @@ def main() -> int:
     ok = check_fonts(pdfs + [PRESENTATION])
 
     shutil.copyfile(PRESENTATION, out / f"{TEAM}_Презентация.pdf")
+    scenarios = DOCS / "scenarios" / "Сценарии_использования.pdf"
+    if scenarios.exists():  # собирается tools/build_scenarios.py
+        shutil.copyfile(scenarios, out / "Документация" / "00_Сценарии_использования_по_ролям.pdf")
+        ok = check_fonts([scenarios]) and ok
     shutil.copyfile(ROOT / "README.md", out / "Инструкция_по_запуску.md")
 
     # Исходный код — то же, что в репозитории на коммите HEAD (без брендбука организаторов).
@@ -209,7 +213,7 @@ def main() -> int:
         "  Инструкция_по_запуску.pdf       как получить комплект, запустить, войти под ролями,\n"
         "                                  примеры Excel, база, время показа, контрольные примеры, tests.py\n"
         "  Инструкция_по_запуску.md        то же в Markdown (README репозитория)\n"
-        "  Документация\\                   описание решения и API модулей\n"
+        "  Документация\\                   сценарии использования по ролям, описание решения, API модулей\n"
         "  Исходный_код\\                   весь код репозитория одним архивом (без GitHub)\n"
         "  Комплект_для_Windows\\           тот же архив, что в релизе на GitHub, и его SHA-256\n",
         encoding="utf-8")
